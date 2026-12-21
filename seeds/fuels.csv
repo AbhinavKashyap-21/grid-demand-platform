@@ -7,5 +7,6 @@ NUC,Nuclear,false
 OIL,Petroleum,false
 OTH,Other,false
 SUN,Solar,true
+UES,Unknown energy storage,false
 WAT,Hydro,true
 WND,Wind,true
