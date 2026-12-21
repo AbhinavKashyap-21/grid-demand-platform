@@ -7,13 +7,12 @@ Needs the Databricks CLI, logged in. The downloaded data is kept in data/history
 
 import argparse
 import csv
-import json
-import subprocess
 import sys
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
+from warehouse import query
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -24,26 +23,9 @@ from grid.models.backtest import backtest, calibrate, month_folds, scores  # noq
 COLUMNS = ["region_code", "ts_utc", "demand_mwh", "quality_flag", "operator_forecast_mwh", *WEATHER]
 
 
-def api(method: str, path: str, body: dict | None = None) -> dict:
-    args = ["databricks", "api", method, path] + (["--json", json.dumps(body)] if body else [])
-    return json.loads(subprocess.run(args, capture_output=True, check=True, encoding="utf-8").stdout)
-
-
 def download(catalog: str) -> pd.DataFrame:
-    warehouse = api("get", "/api/2.0/sql/warehouses")["warehouses"][0]["id"]
-    sql = (f"SELECT {', '.join(COLUMNS)} FROM {catalog}.gold.fact_demand_hourly "
-           "WHERE ts_utc >= '2023-11-01'")  # two months before training, to fill the lags
-    reply = api("post", "/api/2.0/sql/statements",
-                {"warehouse_id": warehouse, "statement": sql, "wait_timeout": "50s"})
-    chunk, rows = reply["result"], []
-    while True:
-        rows += chunk.get("data_array", [])
-        if not (link := chunk.get("next_chunk_internal_link")):
-            break
-        chunk = api("get", link)
-    if len(rows) != reply["manifest"]["total_row_count"]:
-        raise RuntimeError("download is incomplete")
-    frame = pd.DataFrame(rows, columns=COLUMNS)
+    frame = query(f"SELECT {', '.join(COLUMNS)} FROM {catalog}.gold.fact_demand_hourly "
+                  "WHERE ts_utc >= '2023-11-01'")  # two months before training, to fill the lags
     frame["ts_utc"] = pd.to_datetime(frame["ts_utc"], utc=True)
     numbers = ["demand_mwh", "operator_forecast_mwh", *WEATHER]
     frame[numbers] = frame[numbers].apply(pd.to_numeric)

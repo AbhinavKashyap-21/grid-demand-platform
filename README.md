@@ -3,7 +3,7 @@
 Next-day electricity demand forecasts for five US grid regions, with a dashboard and a chat assistant.
 Design: [architecture document](Grid_Demand_Platform_Architecture.pdf).
 
-**Status:** phase 3 (forecasting). History from 2019 is loaded in dev, the model is registered and\nnext-day forecasts can be run by hand. There is no daily schedule, dashboard or assistant yet.\nSee [phase 0 progress](docs/phase0.md).
+**Status:** phase 3 (forecasting). History from 2019 is loaded in dev, the model is registered and\nnext-day forecasts can be run by hand. A dashboard runs locally. There is no daily schedule or assistant yet.\nSee [phase 0 progress](docs/phase0.md).
 
 ## Local checks
 
@@ -34,12 +34,21 @@ To load the whole history (demand and fuel from 2019, weather from 2024), one ye
 
 To reproduce the 12-month backtest: `python scripts/backtest.py --last-month 2026-11`.
 
+## Dashboard
+
+    pip install -r app/requirements.txt
+    python scripts/snapshot.py                 # copies the gold tables into data/snapshot/
+    streamlit run app/streamlit_app.py
+
+Pages: overview, forecast, history, accuracy and data health. It reads the snapshot only; it is not
+deployed yet.
+
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `infra/` | Terraform: schemas, landing volume, service principals, grants |
 | `databricks.yml`, `resources/` | Declarative Automation Bundle |
-| `src/grid/` | Python package |
+| `src/grid/` | Python package |\n| `app/` | Streamlit dashboard |
 | `scripts/phase0/` | One-off checks that could change the design |
 | `.github/workflows/` | CI and manual dev deploy |

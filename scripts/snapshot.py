@@ -1,0 +1,64 @@
+"""Copy what the dashboard shows from the gold tables into data/snapshot/.
+
+    python scripts/snapshot.py [--catalog grid_dev]
+"""
+
+import argparse
+from pathlib import Path
+
+import pandas as pd
+from warehouse import query
+
+ROOT = Path(__file__).resolve().parents[1]
+
+QUERIES = {
+    "demand_daily": """
+        SELECT region_code, local_date, count(demand_mwh) AS hours, sum(demand_mwh) AS total_mwh,
+               max(demand_mwh) AS peak_mwh
+        FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL
+        GROUP BY ALL""",
+    "demand_recent": """
+        SELECT region_code, ts_utc, demand_mwh, operator_forecast_mwh, quality_flag
+        FROM {c}.gold.fact_demand_hourly WHERE ts_utc >= current_timestamp() - INTERVAL 30 DAYS""",
+    "forecast": """
+        SELECT region_code, ts_utc, issued_at, local_date, p10_mwh, p50_mwh, p90_mwh, method, model_version
+        FROM {c}.gold.fact_forecast_hourly
+        WHERE is_latest AND ts_utc >= current_timestamp() - INTERVAL 60 DAYS""",
+    "generation_monthly": """
+        SELECT region_code, trunc(local_date, 'MM') AS month, fuel_code, sum(generation_mwh) AS mwh
+        FROM {c}.gold.fact_generation_hourly GROUP BY ALL""",
+    "accuracy": """
+        SELECT region_code, local_date, source, hours, abs_error_mwh, actual_mwh, hours_in_range
+        FROM {c}.gold.fact_accuracy_daily""",
+    "quarantine": "SELECT region_code, reason, count(*) AS rows FROM {c}.silver.quarantine GROUP BY ALL",
+}
+DATES = ("local_date", "month")
+TIMES = ("ts_utc", "issued_at")
+TEXT = ("region_code", "quality_flag", "method", "model_version", "fuel_code", "source", "reason")
+
+
+def typed(frame: pd.DataFrame) -> pd.DataFrame:
+    for name in frame.columns:
+        if name in TIMES:
+            frame[name] = pd.to_datetime(frame[name], utc=True)
+        elif name in DATES:
+            frame[name] = pd.to_datetime(frame[name])
+        elif name not in TEXT:
+            frame[name] = pd.to_numeric(frame[name])
+    return frame
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--catalog", default="grid_dev")
+    args = parser.parse_args()
+    folder = ROOT / "data" / "snapshot"
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, sql in QUERIES.items():
+        frame = typed(query(sql.format(c=args.catalog)))
+        frame.to_parquet(folder / f"{name}.parquet", index=False)
+        print(f"{name}: {len(frame)} rows")
+
+
+if __name__ == "__main__":
+    main()
