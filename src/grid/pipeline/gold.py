@@ -122,3 +122,46 @@ def dim_date():
         said(F.col("holiday_name").isNotNull(), "is_holiday", "US federal holiday, actual or observed"),
         said("holiday_name", "holiday_name", "Name of the holiday, if any"),
     )
+
+
+@dp.materialized_view(
+    name=f"{GOLD}.fact_accuracy_daily",
+    comment="Daily forecast accuracy per region and source; all sources are scored on the same hours",
+)
+def fact_accuracy_daily():
+    demand = spark.read.table(f"{GOLD}.fact_demand_hourly")
+    rows = demand.where("quality_flag = 'ok' AND demand_mwh IS NOT NULL")
+    # Both lags are already published when the forecast is made at 13:00 UTC the day before.
+    for name, hours in [("naive_48h", 48), ("naive_168h", 168)]:
+        past = demand.where("quality_flag = 'ok'").select(
+            "region_code",
+            (F.col("ts_utc") + F.expr(f"INTERVAL {hours} HOURS")).alias("ts_utc"),
+            F.col("demand_mwh").alias(name),
+        )
+        rows = rows.join(past, ["region_code", "ts_utc"])
+    rows = rows.where("operator_forecast_mwh > 0 AND naive_48h IS NOT NULL AND naive_168h IS NOT NULL")
+    long = rows.select(
+        "region_code", "local_date", "demand_mwh",
+        F.expr(
+            "stack(3, 'operator', operator_forecast_mwh, 'naive_48h', naive_48h,"
+            " 'naive_168h', naive_168h) AS (source, forecast_mwh)"
+        ),
+    )
+    error = F.abs(F.col("forecast_mwh") - F.col("demand_mwh"))
+    daily = long.groupBy("region_code", "local_date", "source").agg(
+        F.count("*").alias("hours"),
+        F.sum(error).alias("abs_error_mwh"),
+        F.sum("demand_mwh").alias("actual_mwh"),
+        F.avg(error / F.col("demand_mwh")).alias("mape"),
+    )
+    return daily.select(
+        said("region_code", "region_code", "Grid region, see dim_region"),
+        said("local_date", "local_date", "Calendar date in the region's time zone"),
+        said("source", "source", "operator, naive_48h or naive_168h"),
+        said("hours", "hours", "Hours scored that day"),
+        said("abs_error_mwh", "abs_error_mwh", "Sum of absolute errors, MWh"),
+        said("actual_mwh", "actual_mwh", "Sum of actual demand over the scored hours, MWh"),
+        said(F.col("abs_error_mwh") / F.col("actual_mwh"), "wape", "abs_error_mwh divided by actual_mwh"),
+        said("mape", "mape", "Mean absolute percentage error"),
+        said(F.col("abs_error_mwh") / F.col("hours"), "mae_mwh", "Mean absolute error, MWh"),
+    )
