@@ -108,3 +108,17 @@ def fact_generation_hourly():
         said("local_date", "local_date", "Calendar date in the region's time zone"),
         said("generation_mwh", "generation_mwh", "Energy generated in the hour, MWh; can be negative"),
     )
+
+
+@dp.materialized_view(name=f"{GOLD}.dim_date", comment="One row per local calendar date, 2018-12-31 to 2028")
+def dim_date():
+    days = spark.sql("SELECT explode(sequence(DATE'2018-12-31', DATE'2028-12-31')) AS local_date")
+    holidays = seed("holidays").select(F.to_date("local_date").alias("local_date"), "holiday_name")
+    return days.join(holidays, "local_date", "left").select(
+        said("local_date", "local_date", "Calendar date"),
+        said(F.weekday("local_date") + 1, "day_of_week", "1 is Monday, 7 is Sunday"),
+        said(F.month("local_date"), "month", "Month 1-12"),
+        said(F.weekday("local_date") >= 5, "is_weekend", "Saturday or Sunday"),
+        said(F.col("holiday_name").isNotNull(), "is_holiday", "US federal holiday, actual or observed"),
+        said("holiday_name", "holiday_name", "Name of the holiday, if any"),
+    )
