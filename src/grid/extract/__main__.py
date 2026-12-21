@@ -30,11 +30,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--start", default=f"{now - timedelta(days=14):%Y-%m-%d}")
     parser.add_argument("--end", default=f"{now:%Y-%m-%d}")
+    parser.add_argument("--weather-end", help="last day of weather; without --end, two days ahead")
     parser.add_argument("--datasets", nargs="+", default=["region_data", "fuel_type_data", "weather"],
                         choices=["region_data", "fuel_type_data", "weather"])
     parser.add_argument("--out", type=Path, default=ROOT / "data" / "landing")
     parser.add_argument("--upload", metavar="VOLUME_PATH")
     args = parser.parse_args()
+    # Tomorrow's forecast needs weather for hours that have not happened yet.
+    ahead = f"{now + timedelta(days=2):%Y-%m-%d}"
+    weather_end = args.weather_end or (ahead if args.end == f"{now:%Y-%m-%d}" else args.end)
     load_env(ROOT / ".env")
 
     run_id, ingest_date = f"{now:%Y%m%dT%H%M%SZ}", f"{now:%Y-%m-%d}"
@@ -43,7 +47,7 @@ def main() -> None:
         if dataset == "weather":
             points = weather.read_points(ROOT / "seeds" / "weather_points.csv")
             found = write_pages(args.out, "openmeteo", "previous_runs", run_id, ingest_date,
-                                weather.pages(points, args.start, args.end),
+                                weather.pages(points, args.start, weather_end),
                                 lambda page: len(page["hourly"]["time"]))
         else:
             found = write_pages(args.out, "eia930", dataset, run_id, ingest_date,

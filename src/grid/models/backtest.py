@@ -28,21 +28,31 @@ def _inputs(frame: pd.DataFrame, regions: list[str]) -> pd.DataFrame:
     return x.assign(region_code=pd.Categorical(x["region_code"], categories=regions))
 
 
-def fit_predict(train: pd.DataFrame, test: pd.DataFrame, max_iter: int = 500) -> pd.DataFrame:
-    """P10, P50 and P90 in MWh for every row of `test`, sorted so they never cross."""
+def fit(train: pd.DataFrame, max_iter: int = 500) -> tuple[list[str], list]:
+    """The regions seen and one fitted model per quantile."""
     regions = sorted(train["region_code"].unique())
     train = train[train["demand_mwh"].notna() & (train["scale_mwh"] > 0)]
     target = train["demand_mwh"] / train["scale_mwh"]
-    predicted = []
+    models = []
     for quantile in QUANTILES.values():
         model = HistGradientBoostingRegressor(
             loss="quantile", quantile=quantile, learning_rate=0.05, max_iter=max_iter, max_leaf_nodes=63,
             min_samples_leaf=100, categorical_features="from_dtype", early_stopping=False, random_state=0,
         )
-        model.fit(_inputs(train, regions), target)
-        predicted.append(model.predict(_inputs(test, regions)))
-    values = np.sort(np.column_stack(predicted), axis=1) * test["scale_mwh"].to_numpy()[:, None]
-    return pd.DataFrame(values, columns=list(QUANTILES), index=test.index)
+        models.append(model.fit(_inputs(train, regions), target))
+    return regions, models
+
+
+def predict(regions: list[str], models: list, rows: pd.DataFrame) -> pd.DataFrame:
+    """P10, P50 and P90 in MWh for every row, sorted so they never cross."""
+    x = _inputs(rows, regions)
+    predicted = [model.predict(x) for model in models]
+    values = np.sort(np.column_stack(predicted), axis=1) * rows["scale_mwh"].to_numpy()[:, None]
+    return pd.DataFrame(values, columns=list(QUANTILES), index=rows.index)
+
+
+def fit_predict(train: pd.DataFrame, test: pd.DataFrame, max_iter: int = 500) -> pd.DataFrame:
+    return predict(*fit(train, max_iter), test)
 
 
 def backtest(features: pd.DataFrame, folds, max_iter: int = 500, report=None) -> pd.DataFrame:
@@ -58,6 +68,25 @@ def backtest(features: pd.DataFrame, folds, max_iter: int = 500, report=None) ->
     return pd.concat(out)
 
 
+def widening(past: pd.DataFrame, target: float = 0.8) -> pd.Series:
+    """Per region, how much to widen P10-P90 (as a share of `scale_mwh`) to hold `target` of `past`."""
+    past = past[past["demand_mwh"].notna()]
+    # How far outside the range each hour fell, negative when inside, relative to the region's size.
+    miss = np.maximum(past["p10"] - past["demand_mwh"], past["demand_mwh"] - past["p90"])
+    return (miss / past["scale_mwh"]).groupby(past["region_code"]).quantile(target)
+
+
+def widened(rows: pd.DataFrame, widen) -> pd.DataFrame:
+    """`rows` with P10 and P90 moved by their region's correction, never past P50."""
+    rows = rows.copy()
+    extra = rows["region_code"].map(widen) * rows["scale_mwh"]
+    if extra.isna().any():
+        raise ValueError("no correction for some rows")
+    rows["p10"] = np.minimum(rows["p10"] - extra, rows["p50"])
+    rows["p90"] = np.maximum(rows["p90"] + extra, rows["p50"])
+    return rows
+
+
 def calibrate(predicted: pd.DataFrame, folds, target: float = 0.8, days: int = 90) -> pd.DataFrame:
     """Widen or narrow P10-P90 so that it would have held `target` of demand over the previous `days`.
 
@@ -68,18 +97,12 @@ def calibrate(predicted: pd.DataFrame, folds, target: float = 0.8, days: int = 9
     for start, end in folds:
         last = start - GAP
         past = predicted[(predicted["ts_utc"] >= last - pd.Timedelta(days=days))
-                         & (predicted["ts_utc"] < last) & predicted["demand_mwh"].notna()]
-        # How far outside the range each hour fell, negative when inside, relative to the region's size.
-        miss = np.maximum(past["p10"] - past["demand_mwh"], past["demand_mwh"] - past["p90"])
-        widen = (miss / past["scale_mwh"]).groupby(past["region_code"]).quantile(target)
-
-        month = predicted[(predicted["ts_utc"] >= start) & (predicted["ts_utc"] < end)].copy()
-        extra = month["region_code"].map(widen) * month["scale_mwh"]
-        if extra.isna().any():
-            raise ValueError(f"no earlier predictions to calibrate {start:%Y-%m}")
-        month["p10"] = np.minimum(month["p10"] - extra, month["p50"])
-        month["p90"] = np.maximum(month["p90"] + extra, month["p50"])
-        out.append(month)
+                         & (predicted["ts_utc"] < last)]
+        month = predicted[(predicted["ts_utc"] >= start) & (predicted["ts_utc"] < end)]
+        try:
+            out.append(widened(month, widening(past, target)))
+        except ValueError as error:
+            raise ValueError(f"no earlier predictions to calibrate {start:%Y-%m}") from error
     return pd.concat(out)
 
 

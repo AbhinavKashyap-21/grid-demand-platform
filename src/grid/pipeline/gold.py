@@ -41,8 +41,26 @@ def weather_by_region():
         return (F.sum(F.col(name) * F.col("weight")) / F.sum(present)).alias(name)
 
     return rows.groupBy("region_code", "ts_utc").agg(
+        F.count("temperature_c").alias("points"),
         weighted("temperature_c"), weighted("relative_humidity_pct"),
         weighted("wind_speed_kmh"), weighted("solar_radiation_wm2"),
+    )
+
+
+@dp.materialized_view(
+    name=f"{GOLD}.fact_weather_hourly",
+    comment="Hourly population-weighted weather forecast per region, including hours not yet reached",
+    cluster_by=["region_code", "ts_utc"],
+)
+def fact_weather_hourly():
+    return weather_by_region().select(
+        said("region_code", "region_code", "Grid region, see dim_region"),
+        said("ts_utc", "ts_utc", "Start of the hour, UTC"),
+        said("points", "points", "Cities with a temperature for this hour"),
+        said("temperature_c", "temperature_c", "Population-weighted temperature forecast, Celsius"),
+        said("relative_humidity_pct", "relative_humidity_pct", "Weighted humidity forecast, percent"),
+        said("wind_speed_kmh", "wind_speed_kmh", "Weighted wind speed forecast, km/h"),
+        said("solar_radiation_wm2", "solar_radiation_wm2", "Weighted solar radiation forecast, W/m2"),
     )
 
 
@@ -69,7 +87,8 @@ def fact_demand_hourly():
         .pivot("metric", ["D", "DF", "NG", "TI"])
         .agg(F.first("value_mwh"))
     )
-    rows = with_local_time(metrics).join(weather_by_region(), ["region_code", "ts_utc"], "left")
+    weather = weather_by_region().drop("points")
+    rows = with_local_time(metrics).join(weather, ["region_code", "ts_utc"], "left")
     past_28_days = (
         Window.partitionBy("region_code", "local_hour")
         .orderBy(F.unix_timestamp("ts_utc"))

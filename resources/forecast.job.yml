@@ -1,0 +1,41 @@
+# Run `databricks bundle run -t dev train` once, then `... forecast` after each ingest. No schedule yet.
+resources:
+  jobs:
+    train:
+      name: grid-train
+      tasks:
+        - task_key: train
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/grid/jobs/train.py
+            parameters:
+              - --root
+              - ${workspace.file_path}
+              - --catalog
+              - ${var.catalog}
+              - --schema-prefix=${var.schema_prefix}
+              - --experiment
+              - /Shared/grid-demand-${bundle.target}
+      environments:
+        - environment_key: ml
+          spec:
+            environment_version: "3"
+            dependencies: ["mlflow>=3.1,<4", "scikit-learn==1.9.0"]
+    forecast:
+      name: grid-forecast
+      tasks:
+        - task_key: forecast
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/grid/jobs/forecast.py
+            parameters:
+              - --root
+              - ${workspace.file_path}
+              - --catalog
+              - ${var.catalog}
+              - --schema-prefix=${var.schema_prefix}
+      environments:
+        - environment_key: ml
+          spec:
+            environment_version: "3"
+            dependencies: ["mlflow>=3.1,<4", "scikit-learn==1.9.0"]
