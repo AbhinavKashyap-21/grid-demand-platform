@@ -58,6 +58,31 @@ def backtest(features: pd.DataFrame, folds, max_iter: int = 500, report=None) ->
     return pd.concat(out)
 
 
+def calibrate(predicted: pd.DataFrame, folds, target: float = 0.8, days: int = 90) -> pd.DataFrame:
+    """Widen or narrow P10-P90 so that it would have held `target` of demand over the previous `days`.
+
+    Each month's correction comes only from hours that ended 48 hours before it, one value per region
+    (conformalised quantile regression). Returns the rows of `folds`.
+    """
+    out = []
+    for start, end in folds:
+        last = start - GAP
+        past = predicted[(predicted["ts_utc"] >= last - pd.Timedelta(days=days))
+                         & (predicted["ts_utc"] < last) & predicted["demand_mwh"].notna()]
+        # How far outside the range each hour fell, negative when inside, relative to the region's size.
+        miss = np.maximum(past["p10"] - past["demand_mwh"], past["demand_mwh"] - past["p90"])
+        widen = (miss / past["scale_mwh"]).groupby(past["region_code"]).quantile(target)
+
+        month = predicted[(predicted["ts_utc"] >= start) & (predicted["ts_utc"] < end)].copy()
+        extra = month["region_code"].map(widen) * month["scale_mwh"]
+        if extra.isna().any():
+            raise ValueError(f"no earlier predictions to calibrate {start:%Y-%m}")
+        month["p10"] = np.minimum(month["p10"] - extra, month["p50"])
+        month["p90"] = np.maximum(month["p90"] + extra, month["p50"])
+        out.append(month)
+    return pd.concat(out)
+
+
 def scores(predicted: pd.DataFrame) -> pd.DataFrame:
     """WAPE % per region and source, and P10-P90 coverage, all on the same hours."""
     rows = predicted[predicted["operator_forecast_mwh"] > 0]

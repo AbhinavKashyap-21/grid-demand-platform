@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from grid.features.build import WEATHER, build_features  # noqa: E402
-from grid.models.backtest import backtest, month_folds, scores  # noqa: E402
+from grid.models.backtest import backtest, calibrate, month_folds, scores  # noqa: E402
 
 COLUMNS = ["region_code", "ts_utc", "demand_mwh", "quality_flag", "operator_forecast_mwh", *WEATHER]
 
@@ -72,7 +72,10 @@ def main() -> None:
     features = build_features(history, zones, holidays).merge(
         history[["region_code", "ts_utc", "operator_forecast_mwh"]], on=["region_code", "ts_utc"]
     )
-    predicted = backtest(features, month_folds(args.last_month), report=lambda line: print(line, flush=True))
+    # Three extra months in front, so the first scored month has errors to calibrate its range on.
+    folds = month_folds(args.last_month, 15)
+    predicted = backtest(features, folds, report=lambda line: print(line, flush=True))
+    predicted = calibrate(predicted, folds[3:])
     predicted.to_pickle(ROOT / "data" / "backtest.pkl")
     print("\nWAPE % by region (lower is better), P10-P90 coverage %, hours scored")
     print(scores(predicted).round(2).to_string())
