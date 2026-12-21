@@ -18,10 +18,8 @@ REGIONS = ["ERCO", "CISO", "PJM", "MISO", "NYIS"]
 
 
 def get(url: str, params: list[tuple[str, str]]) -> dict:
-    request = urllib.request.Request(
-        f"{url}?{urllib.parse.urlencode(params)}", headers={"User-Agent": "grid-demand-platform"}
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    # Keep the standard client name: EIA's edge servers refused a custom one.
+    with urllib.request.urlopen(f"{url}?{urllib.parse.urlencode(params)}", timeout=30) as response:
         return json.load(response)
 
 
