@@ -70,7 +70,7 @@ def main() -> None:
         USING (SELECT region_code, ts_utc, issued_at, local_date, CAST(local_hour AS INT) AS local_hour,
                       {numbers}, method, model_version, created_at, true AS is_latest FROM new_forecast) n
         ON t.region_code = n.region_code AND t.ts_utc = n.ts_utc AND t.issued_at = n.issued_at
-        WHEN MATCHED THEN UPDATE SET *
+        WHEN MATCHED AND n.created_at < t.ts_utc THEN UPDATE SET *
         WHEN NOT MATCHED THEN INSERT *""")
     spark.sql(f"""
         MERGE INTO {table} t

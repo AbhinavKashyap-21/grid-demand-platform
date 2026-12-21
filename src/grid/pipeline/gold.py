@@ -5,6 +5,7 @@ import csv
 from pyspark import pipelines as dp
 from pyspark.sql import Window
 from pyspark.sql import functions as F
+from pyspark.sql.utils import AnalysisException
 
 CATALOG = spark.conf.get("grid.catalog")
 PREFIX = spark.conf.get("grid.schema_prefix", "")
@@ -143,9 +144,27 @@ def dim_date():
     )
 
 
+def model_forecast():
+    """Our latest forecast for each hour, only where it was written before the hour began.
+
+    The forecast job owns that table, so it may not exist yet in a new environment.
+    """
+    name = f"{GOLD}.fact_forecast_hourly"
+    try:
+        forecasts = spark.read.table(name)
+        forecasts.schema  # noqa: B018 - asking for the schema is what fails when the table is missing
+    except AnalysisException:
+        columns = "region_code STRING, ts_utc TIMESTAMP, model DOUBLE, low DOUBLE, high DOUBLE"
+        return spark.createDataFrame([], columns)
+    ahead = "is_latest AND method = 'model' AND created_at < ts_utc"
+    return forecasts.where(ahead).selectExpr(
+        "region_code", "ts_utc", "p50_mwh AS model", "p10_mwh AS low", "p90_mwh AS high"
+    )
+
+
 @dp.materialized_view(
     name=f"{GOLD}.fact_accuracy_daily",
-    comment="Daily forecast accuracy per region and source; all sources are scored on the same hours",
+    comment="Daily forecast accuracy per region and source; model rows exist only for days it forecast ahead",
 )
 def fact_accuracy_daily():
     demand = spark.read.table(f"{GOLD}.fact_demand_hourly")
@@ -159,28 +178,33 @@ def fact_accuracy_daily():
         )
         rows = rows.join(past, ["region_code", "ts_utc"])
     rows = rows.where("operator_forecast_mwh > 0 AND naive_48h IS NOT NULL AND naive_168h IS NOT NULL")
+    rows = rows.join(model_forecast(), ["region_code", "ts_utc"], "left")
+    none = "CAST(NULL AS DOUBLE)"
     long = rows.select(
         "region_code", "local_date", "demand_mwh",
         F.expr(
-            "stack(3, 'operator', operator_forecast_mwh, 'naive_48h', naive_48h,"
-            " 'naive_168h', naive_168h) AS (source, forecast_mwh)"
+            f"stack(4, 'operator', operator_forecast_mwh, {none}, {none},"
+            f" 'naive_48h', naive_48h, {none}, {none}, 'naive_168h', naive_168h, {none}, {none},"
+            " 'model', model, low, high) AS (source, forecast_mwh, low, high)"
         ),
-    )
+    ).where("forecast_mwh IS NOT NULL")
     error = F.abs(F.col("forecast_mwh") - F.col("demand_mwh"))
     daily = long.groupBy("region_code", "local_date", "source").agg(
         F.count("*").alias("hours"),
         F.sum(error).alias("abs_error_mwh"),
         F.sum("demand_mwh").alias("actual_mwh"),
         F.avg(error / F.col("demand_mwh")).alias("mape"),
+        F.sum(F.expr("CAST(demand_mwh BETWEEN low AND high AS INT)")).alias("hours_in_range"),
     )
     return daily.select(
         said("region_code", "region_code", "Grid region, see dim_region"),
         said("local_date", "local_date", "Calendar date in the region's time zone"),
-        said("source", "source", "operator, naive_48h or naive_168h"),
+        said("source", "source", "model, operator, naive_48h or naive_168h"),
         said("hours", "hours", "Hours scored that day"),
         said("abs_error_mwh", "abs_error_mwh", "Sum of absolute errors, MWh"),
         said("actual_mwh", "actual_mwh", "Sum of actual demand over the scored hours, MWh"),
         said(F.col("abs_error_mwh") / F.col("actual_mwh"), "wape", "abs_error_mwh divided by actual_mwh"),
         said("mape", "mape", "Mean absolute percentage error"),
         said(F.col("abs_error_mwh") / F.col("hours"), "mae_mwh", "Mean absolute error, MWh"),
+        said("hours_in_range", "hours_in_range", "Hours inside the 80 percent range; model only"),
     )
