@@ -4,7 +4,7 @@
 
 - [x] EIA API key, stored in `.env`
 - [x] Databricks Free Edition account, CLI logged in; `bundle validate -t dev` passes
-- [ ] GitHub repository, pushed
+- [x] GitHub repository, pushed; CI passes
 - [x] Terraform 1.17.3 and Databricks CLI 1.32.0 installed; Terraform validates
 - [x] Create catalogs `grid_dev` and `grid_prod` in the Databricks UI
 - [x] `terraform apply` in `infra/` (no drift afterwards)
@@ -14,7 +14,7 @@
 
 | Check | How | Answer |
 |---|---|---|
-| Can a service principal upload to the volume from outside? | `scripts/phase0/upload_check.py` | open |
+| Can a service principal upload to the volume from outside? | `scripts/phase0/upload_check.py` | Yes, with `workspace_consume` on `sp-extract`; without an entitlement the upload returns 403. Secret lasts 90 days. |
 | Can a new catalog be created? | `terraform apply` | Not through Terraform: "Metastore storage root URL does not exist" (Default Storage). Created `grid_dev` and `grid_prod` in the UI; Terraform uses them but does not manage them. |
 | Is the planned model available and calling tools? | `phase0_checks` job | Yes: `databricks-gpt-oss-120b` called the tool 10/10 times from outside the workspace, and once from inside it. It was 2/5 until the tool described the region codes. |
 | Can the workspace reach EIA directly? | `phase0_checks` job | The host answered HTTP 403 without a key; this does not show that a keyed request would succeed from Databricks. The GitHub extractor stays the plan. |
@@ -29,3 +29,4 @@
 - `sp-deploy` is created by hand, because Terraform cannot create the identity it runs as.
 - No dependency lock file yet; CI pins the two tool versions.
 - The document says to send a plain custom client name to EIA. EIA's edge servers refused `grid-demand-platform` (HTTP 403), so keep the HTTP library's default.
+- `sp-pipeline` has no workspace entitlement yet. It will likely need one before the prod target can run as it.

@@ -47,6 +47,9 @@ resource "databricks_secret_scope" "grid" {
 
 resource "databricks_service_principal" "extract" {
   display_name = "sp-extract"
+
+  # Without a workspace entitlement every API call, including file upload, returns 403.
+  workspace_consume = true
 }
 
 resource "databricks_service_principal" "pipeline" {
