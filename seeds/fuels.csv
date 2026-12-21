@@ -1,0 +1,11 @@
+fuel_code,fuel_name,is_renewable
+BAT,Battery storage,false
+COL,Coal,false
+GEO,Geothermal,true
+NG,Natural gas,false
+NUC,Nuclear,false
+OIL,Petroleum,false
+OTH,Other,false
+SUN,Solar,true
+WAT,Hydro,true
+WND,Wind,true
