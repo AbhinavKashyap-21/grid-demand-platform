@@ -1,0 +1,21 @@
+point_id,region,city,latitude,longitude
+houston,ERCO,Houston,29.76,-95.37
+dallas,ERCO,Dallas,32.78,-96.80
+san_antonio,ERCO,San Antonio,29.42,-98.49
+austin,ERCO,Austin,30.27,-97.74
+los_angeles,CISO,Los Angeles,34.05,-118.24
+san_jose,CISO,San Jose,37.34,-121.89
+sacramento,CISO,Sacramento,38.58,-121.49
+fresno,CISO,Fresno,36.74,-119.79
+philadelphia,PJM,Philadelphia,39.95,-75.17
+chicago,PJM,Chicago,41.88,-87.63
+washington_dc,PJM,Washington DC,38.91,-77.04
+columbus,PJM,Columbus,39.96,-83.00
+detroit,MISO,Detroit,42.33,-83.05
+minneapolis,MISO,Minneapolis,44.98,-93.27
+indianapolis,MISO,Indianapolis,39.77,-86.16
+new_orleans,MISO,New Orleans,29.95,-90.07
+new_york,NYIS,New York City,40.71,-74.01
+long_island,NYIS,Long Island,40.79,-73.13
+albany,NYIS,Albany,42.65,-73.76
+buffalo,NYIS,Buffalo,42.89,-78.88

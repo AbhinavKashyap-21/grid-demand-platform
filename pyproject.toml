@@ -9,6 +9,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 110
+builtins = ["spark"]
 target-version = "py311"
 
 [tool.ruff.lint]

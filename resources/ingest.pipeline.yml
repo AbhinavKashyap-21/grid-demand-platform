@@ -1,0 +1,12 @@
+resources:
+  pipelines:
+    ingest:
+      name: grid-ingest
+      catalog: ${var.catalog}
+      schema: ${var.schema_prefix}bronze
+      serverless: true
+      libraries:
+        - file:
+            path: ../src/grid/pipeline/bronze.py
+      configuration:
+        grid.landing_path: /Volumes/${var.catalog}/${var.schema_prefix}bronze/landing
