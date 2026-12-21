@@ -1,0 +1,30 @@
+bundle:
+  name: grid-demand-platform
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for this target
+  schema_prefix:
+    description: Empty, or dev_/prod_ when both targets share one catalog
+    default: ""
+  pipeline_sp_id:
+    description: Application ID of sp-pipeline (Terraform output)
+    default: ""
+
+targets:
+  dev:
+    default: true
+    mode: development
+    variables:
+      catalog: grid_dev
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Shared/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: ${var.pipeline_sp_id}
+    variables:
+      catalog: grid_prod

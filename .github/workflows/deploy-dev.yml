@@ -1,0 +1,21 @@
+# Manual until the workspace and secrets exist.
+name: deploy-dev
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: databricks-pipeline
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    environment: dev
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: databricks/setup-cli@d6159e42bf2213e1392ee66089e8cb402dd61764 # main
+        with:
+          version: 1.29.0
+      - run: databricks bundle validate -t dev
+      - run: databricks bundle deploy -t dev

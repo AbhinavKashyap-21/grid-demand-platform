@@ -1,0 +1,8 @@
+resources:
+  jobs:
+    phase0_checks:
+      name: phase0-checks
+      tasks:
+        - task_key: workspace_checks
+          notebook_task:
+            notebook_path: ../scripts/phase0/workspace_checks.py
