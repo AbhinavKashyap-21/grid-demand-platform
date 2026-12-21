@@ -1,5 +1,16 @@
 [theme]
 base = "light"
+primaryColor = "#1b64be"
+backgroundColor = "#f3f5f8"
+secondaryBackgroundColor = "#e8ecf3"
+textColor = "#101b34"
+borderColor = "#d5dbe6"
+baseRadius = "8px"
+font = "Barlow:https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap"
+headingFont = "Barlow Semi Condensed:https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap"
+
+[client]
+toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false

@@ -1,0 +1,25 @@
+/* True black, loaded on top of app.css when the Dark switch is on. */
+:root { --ink: #f2f2f2; --muted: #a3a3a3; --rule: #262626; }
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"], [data-testid="stMain"] {
+  background: #000; color: #f2f2f2;
+}
+[data-testid="stSidebar"] { background: #0a0a0a; }
+.stApp h1, .stApp h2, .stApp h3, [data-testid="stMarkdownContainer"] p { color: #f2f2f2; }
+[data-testid="stCaptionContainer"] { opacity: 1; }
+[data-testid="stCaptionContainer"] p { color: #9a9a9a; }
+[data-testid="stTopNavLink"] span, [data-testid="stSidebarNavLink"] span,
+[data-testid="stExpandSidebarButton"] span, [data-testid="stSidebarCollapseButton"] span { color: #f2f2f2; }
+[data-testid="stTopNavLink"][aria-current="page"], [data-testid="stSidebarNavLink"][aria-current="page"] {
+  background: #1f1f1f;
+}
+[data-testid^="stBaseButton-segmented_control"] { background: #000; border-color: #333; color: #e5e5e5; }
+[data-testid="stBaseButton-segmented_control"] p { color: #e5e5e5; }
+[data-testid="stBaseButton-segmented_controlActive"] { background: #0d2036; border-color: #338ced; }
+[data-testid="stBaseButton-segmented_controlActive"] p { color: #7cb8ff; }
+[data-testid="stExpander"] details { border-color: #262626; }
+[data-testid="stExpander"] summary, [data-testid="stExpander"] summary span { color: #f2f2f2; }
+[data-testid="stExpander"] summary { background: #0c0c0c; }
+[data-testid="stExpander"] summary:hover { background: #161616; }
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div { background: #0c0c0c; border-color: #333; color: #f2f2f2; }
+[data-baseweb="popover"] ul, [data-baseweb="popover"] li { background: #111; color: #f2f2f2; }
+[data-testid="stMarkdownContainer"] hr { border-color: #262626; }

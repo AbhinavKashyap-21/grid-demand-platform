@@ -24,6 +24,9 @@ QUERIES = {
         SELECT region_code, ts_utc, issued_at, local_date, p10_mwh, p50_mwh, p90_mwh, method, model_version
         FROM {c}.gold.fact_forecast_hourly
         WHERE is_latest AND ts_utc >= current_timestamp() - INTERVAL 60 DAYS""",
+    "weather": """
+        SELECT region_code, ts_utc, temperature_c, solar_radiation_wm2
+        FROM {c}.gold.fact_weather_hourly WHERE ts_utc >= current_timestamp() - INTERVAL 60 DAYS""",
     "generation_monthly": """
         SELECT region_code, trunc(local_date, 'MM') AS month, fuel_code, sum(generation_mwh) AS mwh
         FROM {c}.gold.fact_generation_hourly GROUP BY ALL""",

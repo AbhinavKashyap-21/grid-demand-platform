@@ -57,3 +57,60 @@ def generation_mix(monthly: pd.DataFrame, region: str, since: pd.Timestamp) -> p
     rows = monthly[(monthly["region_code"] == region) & (monthly["month"] >= since)]
     rows = rows.assign(fuel=rows["fuel_code"].map(FUEL_GROUPS).fillna("Other"))
     return rows.groupby(["month", "fuel"], as_index=False)["mwh"].sum()
+
+
+def _whole(values: pd.Series) -> list[int | None]:
+    """Rounded numbers ready for JSON, with None where there is no value."""
+    return [None if pd.isna(v) else round(float(v)) for v in values]
+
+
+def day_curves(table: pd.DataFrame, forecast: pd.DataFrame, weather: pd.DataFrame,
+               zones: dict[str, str]) -> list[dict]:
+    """For each row of `overview`, that day hour by hour with its weather, ready to draw."""
+    out = []
+    for row in table.itertuples():
+        zone = zones[row.region_code]
+        hours = forecast[(forecast["region_code"] == row.region_code) & (forecast["local_date"] == row.day)]
+        sky = weather[weather["region_code"] == row.region_code]
+        hours = hours.merge(sky[["ts_utc", "temperature_c", "solar_radiation_wm2"]], on="ts_utc", how="left")
+        hours = hours.sort_values("ts_utc").reset_index(drop=True)
+        local = hours["ts_utc"].dt.tz_convert(zone)
+        temperature = hours["temperature_c"].dropna()
+        out.append({
+            "code": row.region_code,
+            "hours": [int(h) for h in local.dt.hour],
+            "tz": row.peak_time.strftime("%Z"),
+            "p10": _whole(hours["p10_mwh"]), "p50": _whole(hours["p50_mwh"]), "p90": _whole(hours["p90_mwh"]),
+            "sun": _whole(hours["solar_radiation_wm2"]),
+            "temp_low": None if temperature.empty else round(float(temperature.min())),
+            "temp_high": None if temperature.empty else round(float(temperature.max())),
+            "peak_index": int(hours["p50_mwh"].idxmax()),
+            "peak": round(float(row.peak_mwh)),
+            "peak_time": row.peak_time.strftime("%H:%M"),
+            "low": None if pd.isna(row.low_mwh) else round(float(row.low_mwh)),
+            "high": None if pd.isna(row.high_mwh) else round(float(row.high_mwh)),
+            "change": None if pd.isna(row.change_pct) else round(float(row.change_pct), 1),
+            "method": row.method,
+            "issued": row.issued_at.strftime("%d %b %H:%M UTC"),
+        })
+    return out
+
+
+def forecast_window(forecast: pd.DataFrame, recent: pd.DataFrame, region: str, day: pd.Timestamp, zone: str,
+                    days_before: int = 4) -> dict:
+    """One continuous hourly axis: the days before, then the forecast day, with gaps left as None."""
+    ours = forecast[(forecast["region_code"] == region) & (forecast["local_date"] == day)]
+    start = ours["ts_utc"].min()
+    hours = pd.date_range(start - pd.Timedelta(days=days_before), ours["ts_utc"].max(), freq="h")
+    frame = pd.DataFrame({"ts_utc": hours.as_unit(ours["ts_utc"].dt.unit)})
+    seen = recent.loc[recent["region_code"] == region, ["ts_utc", "demand_mwh", "operator_forecast_mwh"]]
+    frame = frame.merge(seen, on="ts_utc", how="left")
+    frame = frame.merge(ours[["ts_utc", "p10_mwh", "p50_mwh", "p90_mwh"]], on="ts_utc", how="left")
+    local = frame["ts_utc"].dt.tz_convert(zone)
+    return {
+        "labels": list(local.dt.strftime("%a %d %b, %H:00")),
+        "days": [[i, f"{t:%a %d}"] for i, t in enumerate(local) if t.hour == 0],
+        "forecast_from": int((frame["ts_utc"] < start).sum()),
+        "actual": _whole(frame["demand_mwh"]), "operator": _whole(frame["operator_forecast_mwh"]),
+        "p10": _whole(frame["p10_mwh"]), "p50": _whole(frame["p50_mwh"]), "p90": _whole(frame["p90_mwh"]),
+    }

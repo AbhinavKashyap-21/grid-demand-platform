@@ -1,0 +1,30 @@
+/* Page chrome around the Streamlit parts. */
+:root { --ink: #101b34; --muted: #56637f; --rule: #d5dbe6; }
+.st-key-mode { position: fixed; top: 0.85rem; right: 1.25rem; z-index: 999999; width: auto; }
+[data-testid="stMainBlockContainer"] { max-width: 1080px; padding-top: 4.5rem; }
+[data-testid="stMainBlockContainer"] h1 { font-weight: 700; padding-bottom: 0.25rem; }
+
+/* History charts draw left to right, the way time runs. Accuracy bars rise from zero. */
+[class*="st-key-trend-"] [data-testid="stPlotlyChart"] { animation: wipe 1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+[class*="st-key-bars-"] .barlayer .point path {
+  transform-box: fill-box; transform-origin: bottom; animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+[class*="st-key-bars-"] .barlayer .bartext { animation: appear 0.3s 0.7s both; }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+
+.scroll { max-height: 380px; overflow: auto; }
+.plain { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; color: var(--ink); }
+.plain th { text-align: left; font-weight: 500; font-size: 0.85rem; color: var(--muted); padding: 6px 12px; }
+.plain td { border-top: 1px solid var(--rule); padding: 11px 12px; }
+.plain .state { font-weight: 600; }
+.plain .state::before {
+  content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px;
+}
+.plain .current::before { background: #0aac23; }
+.plain .old::before { background: #ec4647; border-radius: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
