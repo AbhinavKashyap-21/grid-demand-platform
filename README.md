@@ -3,7 +3,9 @@
 Next-day electricity demand forecasts for five US grid regions, with a dashboard and a chat assistant.
 Design: [architecture document](Grid_Demand_Platform_Architecture.pdf).
 
-**Status:** phase 3 (forecasting). History from 2019 is loaded in dev, the model is registered and\nnext-day forecasts can be run by hand. A dashboard runs locally. There is no daily schedule or assistant yet.\nSee [phase 0 progress](docs/phase0.md).
+**Status:** phase 3 (forecasting). History from 2019 is loaded in dev, the model is registered and
+next-day forecasts can be run by hand. A dashboard runs locally. There is no daily schedule or assistant yet.
+See [phase 0 progress](docs/phase0.md).
 
 ## Local checks
 
@@ -43,12 +45,18 @@ To reproduce the 12-month backtest: `python scripts/backtest.py --last-month 202
 Pages: overview, forecast, history, accuracy and data health. It reads the snapshot only; it is not
 deployed yet.
 
+The overview draws tomorrow's demand curve over the forecast sunlight; choose a region to see its day.
+The **Dark** switch at the top right turns the page black, and the address keeps the choice (`?dark=1`).
+The overview and forecast charts are HTML, CSS and JavaScript in `app/web/`. Motion is skipped when the
+system asks for reduced motion.
+
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `infra/` | Terraform: schemas, landing volume, service principals, grants |
 | `databricks.yml`, `resources/` | Declarative Automation Bundle |
-| `src/grid/` | Python package |\n| `app/` | Streamlit dashboard |
+| `src/grid/` | Python package |
+| `app/` | Streamlit dashboard |
 | `scripts/phase0/` | One-off checks that could change the design |
 | `.github/workflows/` | CI and manual dev deploy |
