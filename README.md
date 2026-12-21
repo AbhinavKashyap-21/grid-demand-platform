@@ -19,6 +19,10 @@ Settings come from `.env` (see `.env.example`). In PowerShell:
     python -m grid.extract --start 2026-12-14 --end 2026-12-20 --upload /Volumes/grid_dev/bronze/landing
     databricks bundle run -t dev ingest
 
+To load the whole history (demand and fuel from 2019, weather from 2024), one year at a time:
+
+    python scripts/backfill.py /Volumes/grid_dev/bronze/landing
+
 ## Layout
 
 | Path | Contents |
