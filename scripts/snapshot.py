@@ -1,15 +1,21 @@
-"""Copy what the dashboard shows from the gold tables into data/snapshot/.
+"""Copy what the dashboard shows from the gold tables into data/snapshot/, with a manifest beside the files.
 
-    python scripts/snapshot.py [--catalog grid_dev]
+    python scripts/snapshot.py [--catalog grid_dev] [--out data/snapshot]
+
+scripts/publish_snapshot.py puts the folder on the `snapshot` release, where the public demo reads it.
 """
 
 import argparse
+import sys
 from pathlib import Path
 
 import pandas as pd
 from warehouse import query
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from grid import publish  # noqa: E402
 
 QUERIES = {
     "demand_daily": """
@@ -54,13 +60,18 @@ def typed(frame: pd.DataFrame) -> pd.DataFrame:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--catalog", default="grid_dev")
+    parser.add_argument("--out", type=Path, default=ROOT / "data" / "snapshot")
     args = parser.parse_args()
-    folder = ROOT / "data" / "snapshot"
+    folder = args.out
     folder.mkdir(parents=True, exist_ok=True)
+    rows = {}
     for name, sql in QUERIES.items():
         frame = typed(query(sql.format(c=args.catalog)))
-        frame.to_parquet(folder / f"{name}.parquet", index=False)
+        frame.to_parquet(folder / publish.file_name(name), index=False)
+        rows[name] = len(frame)
         print(f"{name}: {len(frame)} rows")
+    publish.write_manifest(folder, publish.build_manifest(folder, catalog=args.catalog, rows=rows))
+    print(f"manifest: built {publish.read_manifest(folder)['built_at']}")
 
 
 if __name__ == "__main__":

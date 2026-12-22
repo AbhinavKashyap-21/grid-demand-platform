@@ -12,6 +12,8 @@ from typing import Protocol
 import duckdb
 import pandas as pd
 
+from grid import publish
+
 RENEWABLE = {"SUN", "WND", "WAT", "GEO"}
 TABLES = {
     "demand": "demand_daily",
@@ -43,6 +45,9 @@ class SnapshotBackend:
     @classmethod
     def from_folder(cls, folder: Path) -> "SnapshotBackend":
         frames = {name: pd.read_parquet(folder / f"{file}.parquet") for name, file in TABLES.items()}
+        manifest = publish.read_manifest(folder)  # a downloaded copy is as old as its build, not its download
+        if manifest:
+            return cls(frames, publish.built_at(manifest))
         newest = max((folder / f"{file}.parquet").stat().st_mtime for file in TABLES.values())
         return cls(frames, datetime.fromtimestamp(newest, tz=UTC))
 
