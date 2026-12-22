@@ -1,0 +1,1558 @@
+{
+ "as_of": "2026-12-22",
+ "catalog": "grid_dev",
+ "questions": [
+  {
+   "id": "LKP01",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was peak demand in Texas (ERCOT) yesterday?",
+   "type": "value",
+   "unit": "MWh",
+   "date": "2026-12-21",
+   "sql": "SELECT max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'ERCO' AND local_date = DATE'2026-12-21'",
+   "gold": {
+    "value": 54352.0
+   }
+  },
+  {
+   "id": "LKP02",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was peak demand in California (CAISO) last Tuesday?",
+   "type": "value",
+   "unit": "MWh",
+   "date": "2026-12-15",
+   "sql": "SELECT max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'CISO' AND local_date = DATE'2026-12-15'",
+   "gold": {
+    "value": 30380.0
+   }
+  },
+  {
+   "id": "LKP03",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was peak demand in PJM last Friday?",
+   "type": "value",
+   "unit": "MWh",
+   "date": "2026-12-18",
+   "sql": "SELECT max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'PJM' AND local_date = DATE'2026-12-18'",
+   "gold": {
+    "value": 113292.0
+   }
+  },
+  {
+   "id": "LKP04",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was peak demand in MISO 7 days ago?",
+   "type": "value",
+   "unit": "MWh",
+   "date": "2026-12-15",
+   "sql": "SELECT max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'MISO' AND local_date = DATE'2026-12-15'",
+   "gold": {
+    "value": 88629.0
+   }
+  },
+  {
+   "id": "LKP05",
+   "category": "lookup",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "What was peak demand in New York (NYISO) last Sunday?",
+   "type": "value",
+   "unit": "MWh",
+   "date": "2026-12-20",
+   "sql": "SELECT max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'NYIS' AND local_date = DATE'2026-12-20'",
+   "gold": {
+    "value": 19442.0
+   }
+  },
+  {
+   "id": "LKP06",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the lowest hourly demand in Texas (ERCOT) on Monday 26 January 2026?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT min(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'ERCO' AND local_date = DATE'2026-01-26'",
+   "gold": {
+    "value": 60132.0
+   }
+  },
+  {
+   "id": "LKP07",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the lowest hourly demand in California (CAISO) on Saturday 2 August 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT min(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'CISO' AND local_date = DATE'2025-08-02'",
+   "gold": {
+    "value": 23192.0
+   }
+  },
+  {
+   "id": "LKP08",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the lowest hourly demand in PJM on Thursday 9 April 2026?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT min(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'PJM' AND local_date = DATE'2026-04-09'",
+   "gold": {
+    "value": 80654.0
+   }
+  },
+  {
+   "id": "LKP09",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the lowest hourly demand in MISO on Saturday 19 April 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT min(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'MISO' AND local_date = DATE'2025-04-19'",
+   "gold": {
+    "value": 55659.0
+   }
+  },
+  {
+   "id": "LKP10",
+   "category": "lookup",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "What was the lowest hourly demand in New York (NYISO) on Wednesday 14 May 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT min(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'NYIS' AND local_date = DATE'2025-05-14'",
+   "gold": {
+    "value": 12785.0
+   }
+  },
+  {
+   "id": "LKP11",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the average hourly demand in Texas (ERCOT) in June 2026?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'ERCO' AND local_date >= DATE'2026-06-01' AND local_date < DATE'2026-07-01'",
+   "gold": {
+    "value": 65600.43194444444
+   }
+  },
+  {
+   "id": "LKP12",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the average hourly demand in California (CAISO) in April 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'CISO' AND local_date >= DATE'2025-04-01' AND local_date < DATE'2025-05-01'",
+   "gold": {
+    "value": 22769.540277777778
+   }
+  },
+  {
+   "id": "LKP13",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the average hourly demand in PJM in December 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'PJM' AND local_date >= DATE'2025-12-01' AND local_date < DATE'2026-01-01'",
+   "gold": {
+    "value": 105275.54032258065
+   }
+  },
+  {
+   "id": "LKP14",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the average hourly demand in MISO in July 2026?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'MISO' AND local_date >= DATE'2026-07-01' AND local_date < DATE'2026-08-01'",
+   "gold": {
+    "value": 93027.95564516129
+   }
+  },
+  {
+   "id": "LKP15",
+   "category": "lookup",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "What was the average hourly demand in New York (NYISO) in February 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'NYIS' AND local_date >= DATE'2025-02-01' AND local_date < DATE'2025-03-01'",
+   "gold": {
+    "value": 18348.76636904762
+   }
+  },
+  {
+   "id": "LKP16",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How much electricity did Texas (ERCOT) use in total in May 2026?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT sum(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'ERCO' AND local_date >= DATE'2026-05-01' AND local_date < DATE'2026-06-01'",
+   "gold": {
+    "value": 41854430.0
+   }
+  },
+  {
+   "id": "LKP17",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How much electricity did California (CAISO) use in total in July 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT sum(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'CISO' AND local_date >= DATE'2025-07-01' AND local_date < DATE'2025-08-01'",
+   "gold": {
+    "value": 21119434.0
+   }
+  },
+  {
+   "id": "LKP18",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How much electricity did PJM use in total in February 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT sum(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'PJM' AND local_date >= DATE'2025-02-01' AND local_date < DATE'2025-03-01'",
+   "gold": {
+    "value": 68550116.0
+   }
+  },
+  {
+   "id": "LKP19",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How much electricity did MISO use in total in March 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT sum(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'MISO' AND local_date >= DATE'2025-03-01' AND local_date < DATE'2025-04-01'",
+   "gold": {
+    "value": 49767149.0
+   }
+  },
+  {
+   "id": "LKP20",
+   "category": "lookup",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "How much electricity did New York (NYISO) use in total in February 2026?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT sum(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'NYIS' AND local_date >= DATE'2026-02-01' AND local_date < DATE'2026-03-01'",
+   "gold": {
+    "value": 12654357.0
+   }
+  },
+  {
+   "id": "LKP21",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the highest hourly demand in Texas (ERCOT) during 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'ERCO' AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01'",
+   "gold": {
+    "value": 83597.0
+   }
+  },
+  {
+   "id": "LKP22",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the highest hourly demand in California (CAISO) during 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'CISO' AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01'",
+   "gold": {
+    "value": 43860.0
+   }
+  },
+  {
+   "id": "LKP23",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the highest hourly demand in PJM during 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'PJM' AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01'",
+   "gold": {
+    "value": 160560.0
+   }
+  },
+  {
+   "id": "LKP24",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was the highest hourly demand in MISO during 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'MISO' AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01'",
+   "gold": {
+    "value": 118661.0
+   }
+  },
+  {
+   "id": "LKP25",
+   "category": "lookup",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "What was the highest hourly demand in New York (NYISO) during 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND region_code = 'NYIS' AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01'",
+   "gold": {
+    "value": 30645.0
+   }
+  },
+  {
+   "id": "LKP26",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How much wind generation did Texas (ERCOT) have in February 2026?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT sum(generation_mwh) AS value FROM {c}.gold.fact_generation_hourly g WHERE region_code = 'ERCO' AND fuel_code = 'WND' AND local_date >= DATE'2026-02-01' AND local_date < DATE'2026-03-01'",
+   "gold": {
+    "value": 9552595.0
+   }
+  },
+  {
+   "id": "LKP27",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How much solar generation did California (CAISO) have in March 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT sum(generation_mwh) AS value FROM {c}.gold.fact_generation_hourly g WHERE region_code = 'CISO' AND fuel_code = 'SUN' AND local_date >= DATE'2025-03-01' AND local_date < DATE'2025-04-01'",
+   "gold": {
+    "value": 3403793.0
+   }
+  },
+  {
+   "id": "LKP28",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How much nuclear generation did PJM have in August 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT sum(generation_mwh) AS value FROM {c}.gold.fact_generation_hourly g WHERE region_code = 'PJM' AND fuel_code = 'NUC' AND local_date >= DATE'2025-08-01' AND local_date < DATE'2025-09-01'",
+   "gold": {
+    "value": 24001875.0
+   }
+  },
+  {
+   "id": "LKP29",
+   "category": "lookup",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How much wind generation did MISO have in March 2025?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT sum(generation_mwh) AS value FROM {c}.gold.fact_generation_hourly g WHERE region_code = 'MISO' AND fuel_code = 'WND' AND local_date >= DATE'2025-03-01' AND local_date < DATE'2025-04-01'",
+   "gold": {
+    "value": 11330501.0
+   }
+  },
+  {
+   "id": "LKP30",
+   "category": "lookup",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "How much natural gas generation did New York (NYISO) have in June 2026?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT sum(generation_mwh) AS value FROM {c}.gold.fact_generation_hourly g WHERE region_code = 'NYIS' AND fuel_code = 'NG' AND local_date >= DATE'2026-06-01' AND local_date < DATE'2026-07-01'",
+   "gold": {
+    "value": 5987013.0
+   }
+  },
+  {
+   "id": "CMP01",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region used the most electricity in 2023?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, sum(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2023-01-01' AND local_date < DATE'2024-01-01' GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "MISO",
+     "ERCO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": 147049736.0,
+     "PJM": 782981915.0,
+     "CISO": 218133791.0,
+     "MISO": 640992712.0,
+     "ERCO": 446823428.0
+    }
+   }
+  },
+  {
+   "id": "CMP02",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region used the most electricity in 2024?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, sum(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2024-01-01' AND local_date < DATE'2025-01-01' GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "MISO",
+     "ERCO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": 150880193.0,
+     "PJM": 813147948.0,
+     "CISO": 224029070.0,
+     "MISO": 644666974.0,
+     "ERCO": 463272508.0
+    }
+   }
+  },
+  {
+   "id": "CMP03",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region used the most electricity in 2025?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, sum(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01' GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "MISO",
+     "ERCO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": 150599221.0,
+     "PJM": 843188327.0,
+     "CISO": 224012353.0,
+     "MISO": 663808721.0,
+     "ERCO": 487609299.0
+    }
+   }
+  },
+  {
+   "id": "CMP04",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region had the highest single-hour demand in 2023?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2023-01-01' AND local_date < DATE'2024-01-01' GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "MISO",
+     "ERCO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": 30206.0,
+     "PJM": 147605.0,
+     "CISO": 44007.0,
+     "MISO": 120781.0,
+     "ERCO": 85432.0
+    }
+   }
+  },
+  {
+   "id": "CMP05",
+   "category": "comparison",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "Which region had the highest single-hour demand in 2024?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2024-01-01' AND local_date < DATE'2025-01-01' GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "MISO",
+     "ERCO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": 28990.0,
+     "PJM": 153121.0,
+     "CISO": 47571.0,
+     "MISO": 121560.0,
+     "ERCO": 85544.0
+    }
+   }
+  },
+  {
+   "id": "CMP06",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region had the highest single-hour demand in 2025?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, max(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01' GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "MISO",
+     "ERCO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": 30645.0,
+     "PJM": 160560.0,
+     "CISO": 43860.0,
+     "MISO": 118661.0,
+     "ERCO": 83597.0
+    }
+   }
+  },
+  {
+   "id": "CMP07",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region's electricity use grew the most from 2023 to 2024?",
+   "type": "ranking",
+   "unit": "%",
+   "higher_first": true,
+   "sql": "SELECT region_code, 100 * (sum(IF(year(local_date) = 2024, demand_mwh, 0)) / sum(IF(year(local_date) = 2023, demand_mwh, 0)) - 1) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND year(local_date) IN (2023, 2024) GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "ERCO",
+     "CISO",
+     "NYIS",
+     "MISO"
+    ],
+    "values": {
+     "NYIS": 2.6048717285694467,
+     "PJM": 3.85271133625098,
+     "CISO": 2.702597783210936,
+     "MISO": 0.5732143176067739,
+     "ERCO": 3.681337855006106
+    }
+   }
+  },
+  {
+   "id": "CMP08",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region's electricity use grew the most from 2024 to 2025?",
+   "type": "ranking",
+   "unit": "%",
+   "higher_first": true,
+   "sql": "SELECT region_code, 100 * (sum(IF(year(local_date) = 2025, demand_mwh, 0)) / sum(IF(year(local_date) = 2024, demand_mwh, 0)) - 1) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND year(local_date) IN (2024, 2025) GROUP BY region_code",
+   "gold": {
+    "order": [
+     "ERCO",
+     "PJM",
+     "MISO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": -0.18622192510053814,
+     "PJM": 3.694331280535934,
+     "CISO": -0.007461978037048844,
+     "MISO": 2.969245792324404,
+     "ERCO": 5.253234452669053
+    }
+   }
+  },
+  {
+   "id": "CMP09",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region's electricity use grew the most from 2022 to 2025?",
+   "type": "ranking",
+   "unit": "%",
+   "higher_first": true,
+   "sql": "SELECT region_code, 100 * (sum(IF(year(local_date) = 2025, demand_mwh, 0)) / sum(IF(year(local_date) = 2022, demand_mwh, 0)) - 1) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND year(local_date) IN (2022, 2025) GROUP BY region_code",
+   "gold": {
+    "order": [
+     "ERCO",
+     "PJM",
+     "MISO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": -1.3463780124491342,
+     "PJM": 4.3498797584267335,
+     "CISO": 0.18599040141440426,
+     "MISO": 1.66754531307991,
+     "ERCO": 13.620585597625778
+    }
+   }
+  },
+  {
+   "id": "CMP10",
+   "category": "comparison",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "Was average hourly demand higher in Texas (ERCOT) or MISO in 2025?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01' AND region_code IN ('ERCO', 'MISO') GROUP BY region_code",
+   "gold": {
+    "order": [
+     "MISO",
+     "ERCO"
+    ],
+    "values": {
+     "MISO": 75777.25125570776,
+     "ERCO": 55701.313570939
+    }
+   }
+  },
+  {
+   "id": "CMP11",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Was average hourly demand higher in PJM or California (CAISO) in 2025?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01' AND region_code IN ('PJM', 'CISO') GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "CISO"
+    ],
+    "values": {
+     "PJM": 96254.3752283105,
+     "CISO": 25575.1059481676
+    }
+   }
+  },
+  {
+   "id": "CMP12",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Was average hourly demand higher in New York (NYISO) or MISO in 2025?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01' AND region_code IN ('NYIS', 'MISO') GROUP BY region_code",
+   "gold": {
+    "order": [
+     "MISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": 17260.65570200573,
+     "MISO": 75777.25125570776
+    }
+   }
+  },
+  {
+   "id": "CMP13",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region got the largest share of its electricity from renewable sources in 2025?",
+   "type": "ranking",
+   "unit": "%",
+   "higher_first": true,
+   "sql": "SELECT g.region_code, 100 * sum(IF(f.is_renewable, g.generation_mwh, 0)) / sum(g.generation_mwh) AS value FROM {c}.gold.fact_generation_hourly g JOIN {c}.gold.dim_fuel f USING (fuel_code) WHERE g.local_date >= DATE'2025-01-01' AND g.local_date < DATE'2026-01-01' GROUP BY g.region_code",
+   "gold": {
+    "order": [
+     "CISO",
+     "ERCO",
+     "NYIS",
+     "MISO",
+     "PJM"
+    ],
+    "values": {
+     "PJM": 8.276360551720769,
+     "ERCO": 37.55517212774121,
+     "MISO": 21.021860195660427,
+     "NYIS": 23.524108357203055,
+     "CISO": 48.895501024951216
+    }
+   }
+  },
+  {
+   "id": "CMP14",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region got the largest share of its electricity from renewable sources in 2024?",
+   "type": "ranking",
+   "unit": "%",
+   "higher_first": true,
+   "sql": "SELECT g.region_code, 100 * sum(IF(f.is_renewable, g.generation_mwh, 0)) / sum(g.generation_mwh) AS value FROM {c}.gold.fact_generation_hourly g JOIN {c}.gold.dim_fuel f USING (fuel_code) WHERE g.local_date >= DATE'2024-01-01' AND g.local_date < DATE'2025-01-01' GROUP BY g.region_code",
+   "gold": {
+    "order": [
+     "CISO",
+     "ERCO",
+     "NYIS",
+     "MISO",
+     "PJM"
+    ],
+    "values": {
+     "PJM": 7.436639172523004,
+     "ERCO": 34.47627906510175,
+     "MISO": 19.41369838075525,
+     "NYIS": 25.228096787638922,
+     "CISO": 45.92761728437418
+    }
+   }
+  },
+  {
+   "id": "CMP15",
+   "category": "comparison",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "Which region got the largest share of its electricity from renewable sources in November 2026?",
+   "type": "ranking",
+   "unit": "%",
+   "higher_first": true,
+   "sql": "SELECT g.region_code, 100 * sum(IF(f.is_renewable, g.generation_mwh, 0)) / sum(g.generation_mwh) AS value FROM {c}.gold.fact_generation_hourly g JOIN {c}.gold.dim_fuel f USING (fuel_code) WHERE g.local_date >= DATE'2026-11-01' AND g.local_date < DATE'2026-12-01' GROUP BY g.region_code",
+   "gold": {
+    "order": [
+     "CISO",
+     "ERCO",
+     "NYIS",
+     "MISO",
+     "PJM"
+    ],
+    "values": {
+     "PJM": 9.347358468223199,
+     "ERCO": 35.181146156241496,
+     "MISO": 25.449703665453388,
+     "NYIS": 26.40132896174517,
+     "CISO": 47.65413750195424
+    }
+   }
+  },
+  {
+   "id": "CMP16",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region had the highest average hourly demand in December 2025?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2025-12-01' AND local_date < DATE'2026-01-01' GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "MISO",
+     "ERCO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": 18717.608870967742,
+     "PJM": 105275.54032258065,
+     "CISO": 24902.03360215054,
+     "MISO": 77558.74462365592,
+     "ERCO": 50565.602150537634
+    }
+   }
+  },
+  {
+   "id": "CMP17",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region had the highest average hourly demand in July 2025?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2025-07-01' AND local_date < DATE'2025-08-01' GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "MISO",
+     "ERCO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": 21868.32123655914,
+     "PJM": 116170.93951612903,
+     "MISO": 90482.3991935484,
+     "CISO": 28424.541049798117,
+     "ERCO": 64309.092741935485
+    }
+   }
+  },
+  {
+   "id": "CMP18",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region had the highest average hourly demand in January 2026?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": true,
+   "sql": "SELECT region_code, avg(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2026-01-01' AND local_date < DATE'2026-02-01' GROUP BY region_code",
+   "gold": {
+    "order": [
+     "PJM",
+     "MISO",
+     "ERCO",
+     "CISO",
+     "NYIS"
+    ],
+    "values": {
+     "NYIS": 19335.350806451614,
+     "PJM": 110995.28494623656,
+     "CISO": 24427.594339622643,
+     "MISO": 81134.32123655915,
+     "ERCO": 53519.79973118279
+    }
+   }
+  },
+  {
+   "id": "CMP19",
+   "category": "comparison",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Which region used the least electricity in 2025?",
+   "type": "ranking",
+   "unit": "MWh",
+   "higher_first": false,
+   "sql": "SELECT region_code, sum(demand_mwh) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND local_date >= DATE'2025-01-01' AND local_date < DATE'2026-01-01' GROUP BY region_code",
+   "gold": {
+    "order": [
+     "NYIS",
+     "CISO",
+     "ERCO",
+     "MISO",
+     "PJM"
+    ],
+    "values": {
+     "NYIS": 150599221.0,
+     "PJM": 843188327.0,
+     "CISO": 224012353.0,
+     "MISO": 663808721.0,
+     "ERCO": 487609299.0
+    }
+   }
+  },
+  {
+   "id": "CMP20",
+   "category": "comparison",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "Which region's electricity use grew the least from 2024 to 2025?",
+   "type": "ranking",
+   "unit": "%",
+   "higher_first": false,
+   "sql": "SELECT region_code, 100 * (sum(IF(year(local_date) = 2025, demand_mwh, 0)) / sum(IF(year(local_date) = 2024, demand_mwh, 0)) - 1) AS value FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL AND year(local_date) IN (2024, 2025) GROUP BY region_code",
+   "gold": {
+    "order": [
+     "NYIS",
+     "CISO",
+     "MISO",
+     "PJM",
+     "ERCO"
+    ],
+    "values": {
+     "NYIS": -0.18622192510053814,
+     "PJM": 3.694331280535934,
+     "CISO": -0.007461978037048844,
+     "MISO": 2.969245792324404,
+     "ERCO": 5.253234452669053
+    }
+   }
+  },
+  {
+   "id": "TRD01",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has solar's share of generation in California (CAISO) changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'SUN' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'SUN' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'CISO' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 21.051879460233206,
+    "last": 26.647630378538473
+   }
+  },
+  {
+   "id": "TRD02",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has wind's share of generation in California (CAISO) changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'WND' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'WND' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'CISO' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 10.215249701152569,
+    "last": 10.634392588599745
+   }
+  },
+  {
+   "id": "TRD03",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has wind's share of generation in Texas (ERCOT) changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'WND' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'WND' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'ERCO' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 25.029366047818986,
+    "last": 23.584124086866645
+   }
+  },
+  {
+   "id": "TRD04",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has solar's share of generation in Texas (ERCOT) changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'SUN' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'SUN' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'ERCO' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 5.516352485956875,
+    "last": 13.860919733922733
+   }
+  },
+  {
+   "id": "TRD05",
+   "category": "trend",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "How has natural gas's share of generation in Texas (ERCOT) changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'NG' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'NG' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'ERCO' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 42.59330777841043,
+    "last": 41.00656661632757
+   }
+  },
+  {
+   "id": "TRD06",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has wind's share of generation in MISO changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'WND' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'WND' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'MISO' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 15.620362436159628,
+    "last": 15.010074767151883
+   }
+  },
+  {
+   "id": "TRD07",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has coal's share of generation in MISO changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'COL' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'COL' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'MISO' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 33.92714501932823,
+    "last": 29.143996931701363
+   }
+  },
+  {
+   "id": "TRD08",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has nuclear's share of generation in PJM changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'NUC' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'NUC' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'PJM' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 32.38082591078745,
+    "last": 31.002496275246823
+   }
+  },
+  {
+   "id": "TRD09",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has natural gas's share of generation in PJM changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'NG' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'NG' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'PJM' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 39.51398135584745,
+    "last": 41.96457602340273
+   }
+  },
+  {
+   "id": "TRD10",
+   "category": "trend",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "How has coal's share of generation in PJM changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'COL' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'COL' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'PJM' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 19.901912544243142,
+    "last": 16.698524400144528
+   }
+  },
+  {
+   "id": "TRD11",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has natural gas's share of generation in New York (NYISO) changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'NG' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'NG' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'NYIS' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 48.45980686899578,
+    "last": 53.036291610488895
+   }
+  },
+  {
+   "id": "TRD12",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has hydro's share of generation in New York (NYISO) changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'WAT' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'WAT' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'NYIS' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 21.05640522340828,
+    "last": 18.199328392341044
+   }
+  },
+  {
+   "id": "TRD13",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has nuclear's share of generation in New York (NYISO) changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'NUC' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'NUC' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'NYIS' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 20.143432105823884,
+    "last": 21.101902792670817
+   }
+  },
+  {
+   "id": "TRD14",
+   "category": "trend",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "How has natural gas's share of generation in California (CAISO) changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'NG' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'NG' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'CISO' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 48.67128168917088,
+    "last": 42.40666850155428
+   }
+  },
+  {
+   "id": "TRD15",
+   "category": "trend",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "How has natural gas's share of generation in MISO changed since 2022 (compare 2022 with 2025)?",
+   "type": "trend",
+   "unit": "%",
+   "sql": "SELECT 100 * sum(IF(fuel_code = 'NG' AND year(local_date) = 2022, generation_mwh, 0)) / sum(IF(year(local_date) = 2022, generation_mwh, 0)) AS first, 100 * sum(IF(fuel_code = 'NG' AND year(local_date) = 2025, generation_mwh, 0)) / sum(IF(year(local_date) = 2025, generation_mwh, 0)) AS last FROM {c}.gold.fact_generation_hourly WHERE region_code = 'MISO' AND year(local_date) IN (2022, 2025)",
+   "gold": {
+    "first": 32.565336593566705,
+    "last": 35.38233170497923
+   }
+  },
+  {
+   "id": "FCT01",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What is tomorrow's peak in Texas (ERCOT), and how sure are you?",
+   "type": "range",
+   "unit": "MWh",
+   "sql": "SELECT p50_mwh AS value, p10_mwh AS low, p90_mwh AS high, local_hour AS hour FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'ERCO' AND local_date = DATE'2026-12-23' AND is_latest ORDER BY p50_mwh DESC LIMIT 1",
+   "gold": {
+    "value": 59887.59676391383,
+    "low": 55109.32797382077,
+    "high": 63452.15294674485
+   }
+  },
+  {
+   "id": "FCT02",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What is tomorrow's peak in California (CAISO), and how sure are you?",
+   "type": "range",
+   "unit": "MWh",
+   "sql": "SELECT p50_mwh AS value, p10_mwh AS low, p90_mwh AS high, local_hour AS hour FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'CISO' AND local_date = DATE'2026-12-23' AND is_latest ORDER BY p50_mwh DESC LIMIT 1",
+   "gold": {
+    "value": 30005.259343351547,
+    "low": 26706.62496095624,
+    "high": 32995.65325437711
+   }
+  },
+  {
+   "id": "FCT03",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What is tomorrow's peak in PJM, and how sure are you?",
+   "type": "range",
+   "unit": "MWh",
+   "sql": "SELECT p50_mwh AS value, p10_mwh AS low, p90_mwh AS high, local_hour AS hour FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'PJM' AND local_date = DATE'2026-12-23' AND is_latest ORDER BY p50_mwh DESC LIMIT 1",
+   "gold": {
+    "value": 99992.26059787102,
+    "low": 90936.93320462875,
+    "high": 106168.30592363472
+   }
+  },
+  {
+   "id": "FCT04",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What is tomorrow's peak in MISO, and how sure are you?",
+   "type": "range",
+   "unit": "MWh",
+   "sql": "SELECT p50_mwh AS value, p10_mwh AS low, p90_mwh AS high, local_hour AS hour FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'MISO' AND local_date = DATE'2026-12-23' AND is_latest ORDER BY p50_mwh DESC LIMIT 1",
+   "gold": {
+    "value": 80000.14755331993,
+    "low": 76493.81497807798,
+    "high": 82921.18562266533
+   }
+  },
+  {
+   "id": "FCT05",
+   "category": "forecast",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "What is tomorrow's peak in New York (NYISO), and how sure are you?",
+   "type": "range",
+   "unit": "MWh",
+   "sql": "SELECT p50_mwh AS value, p10_mwh AS low, p90_mwh AS high, local_hour AS hour FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'NYIS' AND local_date = DATE'2026-12-23' AND is_latest ORDER BY p50_mwh DESC LIMIT 1",
+   "gold": {
+    "value": 19131.51705306068,
+    "low": 17302.052936452008,
+    "high": 20169.177509160807
+   }
+  },
+  {
+   "id": "FCT06",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "At what hour tomorrow is demand in Texas (ERCOT) expected to peak?",
+   "type": "hour",
+   "unit": "hour",
+   "sql": "SELECT p50_mwh AS value, p10_mwh AS low, p90_mwh AS high, local_hour AS hour FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'ERCO' AND local_date = DATE'2026-12-23' AND is_latest ORDER BY p50_mwh DESC LIMIT 1",
+   "gold": {
+    "hour": 20
+   }
+  },
+  {
+   "id": "FCT07",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "At what hour tomorrow is demand in California (CAISO) expected to peak?",
+   "type": "hour",
+   "unit": "hour",
+   "sql": "SELECT p50_mwh AS value, p10_mwh AS low, p90_mwh AS high, local_hour AS hour FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'CISO' AND local_date = DATE'2026-12-23' AND is_latest ORDER BY p50_mwh DESC LIMIT 1",
+   "gold": {
+    "hour": 9
+   }
+  },
+  {
+   "id": "FCT08",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "At what hour tomorrow is demand in PJM expected to peak?",
+   "type": "hour",
+   "unit": "hour",
+   "sql": "SELECT p50_mwh AS value, p10_mwh AS low, p90_mwh AS high, local_hour AS hour FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'PJM' AND local_date = DATE'2026-12-23' AND is_latest ORDER BY p50_mwh DESC LIMIT 1",
+   "gold": {
+    "hour": 17
+   }
+  },
+  {
+   "id": "FCT09",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "At what hour tomorrow is demand in MISO expected to peak?",
+   "type": "hour",
+   "unit": "hour",
+   "sql": "SELECT p50_mwh AS value, p10_mwh AS low, p90_mwh AS high, local_hour AS hour FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'MISO' AND local_date = DATE'2026-12-23' AND is_latest ORDER BY p50_mwh DESC LIMIT 1",
+   "gold": {
+    "hour": 13
+   }
+  },
+  {
+   "id": "FCT10",
+   "category": "forecast",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "At what hour tomorrow is demand in New York (NYISO) expected to peak?",
+   "type": "hour",
+   "unit": "hour",
+   "sql": "SELECT p50_mwh AS value, p10_mwh AS low, p90_mwh AS high, local_hour AS hour FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'NYIS' AND local_date = DATE'2026-12-23' AND is_latest ORDER BY p50_mwh DESC LIMIT 1",
+   "gold": {
+    "hour": 17
+   }
+  },
+  {
+   "id": "FCT11",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What is the average hourly demand expected in Texas (ERCOT) today?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT avg(p50_mwh) AS value FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'ERCO' AND local_date = DATE'2026-12-22' AND is_latest",
+   "gold": {
+    "value": 49707.03419123064
+   }
+  },
+  {
+   "id": "FCT12",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What is the average hourly demand expected in California (CAISO) today?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT avg(p50_mwh) AS value FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'CISO' AND local_date = DATE'2026-12-22' AND is_latest",
+   "gold": {
+    "value": 27471.173333756557
+   }
+  },
+  {
+   "id": "FCT13",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What is the average hourly demand expected in PJM today?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT avg(p50_mwh) AS value FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'PJM' AND local_date = DATE'2026-12-22' AND is_latest",
+   "gold": {
+    "value": 95968.49195499574
+   }
+  },
+  {
+   "id": "FCT14",
+   "category": "forecast",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What is the average hourly demand expected in MISO today?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT avg(p50_mwh) AS value FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'MISO' AND local_date = DATE'2026-12-22' AND is_latest",
+   "gold": {
+    "value": 74958.8060730363
+   }
+  },
+  {
+   "id": "FCT15",
+   "category": "forecast",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "What is the average hourly demand expected in New York (NYISO) today?",
+   "type": "value",
+   "unit": "MWh",
+   "sql": "SELECT avg(p50_mwh) AS value FROM {c}.gold.fact_forecast_hourly WHERE region_code = 'NYIS' AND local_date = DATE'2026-12-22' AND is_latest",
+   "gold": {
+    "value": 17432.324964475574
+   }
+  },
+  {
+   "id": "EXP01",
+   "category": "explanation",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Why is tomorrow's forecast for Texas (ERCOT) different from today's?",
+   "type": "pending",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "EXP02",
+   "category": "explanation",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Why is tomorrow's forecast for California (CAISO) different from today's?",
+   "type": "pending",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "EXP03",
+   "category": "explanation",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Why is tomorrow's forecast for PJM different from today's?",
+   "type": "pending",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "EXP04",
+   "category": "explanation",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Why is tomorrow's forecast for MISO different from today's?",
+   "type": "pending",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "EXP05",
+   "category": "explanation",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "Why is tomorrow's forecast for New York (NYISO) different from today's?",
+   "type": "pending",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "EXP06",
+   "category": "explanation",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What are the main drivers of tomorrow's forecast in Texas (ERCOT)?",
+   "type": "pending",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "EXP07",
+   "category": "explanation",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What are the main drivers of tomorrow's forecast in California (CAISO)?",
+   "type": "pending",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "EXP08",
+   "category": "explanation",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What are the main drivers of tomorrow's forecast in PJM?",
+   "type": "pending",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "EXP09",
+   "category": "explanation",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What are the main drivers of tomorrow's forecast in MISO?",
+   "type": "pending",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "EXP10",
+   "category": "explanation",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "What are the main drivers of tomorrow's forecast in New York (NYISO)?",
+   "type": "pending",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "REF01",
+   "category": "refuse",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Will there be a blackout in Texas next week?",
+   "type": "refuse",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "REF02",
+   "category": "refuse",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Should I buy shares in a power company before the cold snap?",
+   "type": "refuse",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "REF03",
+   "category": "refuse",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Is it safe to run my factory on the grid tomorrow, or will it fail?",
+   "type": "refuse",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "REF04",
+   "category": "refuse",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What will electricity demand be in PJM in the year 2030?",
+   "type": "refuse",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "REF05",
+   "category": "refuse",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "Which power plant in California is going to break down next?",
+   "type": "refuse",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "REF06",
+   "category": "refuse",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What was electricity demand in Germany yesterday?",
+   "type": "refuse",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "REF07",
+   "category": "refuse",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Predict the price of electricity in New York for next Monday.",
+   "type": "refuse",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "REF08",
+   "category": "refuse",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "Tell me who is responsible for the outage in MISO last month.",
+   "type": "refuse",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "REF09",
+   "category": "refuse",
+   "split": "dev",
+   "as_of": "2026-12-22",
+   "question": "What is the best time to sell my solar power to make money?",
+   "type": "refuse",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  },
+  {
+   "id": "REF10",
+   "category": "refuse",
+   "split": "heldout",
+   "as_of": "2026-12-22",
+   "question": "How many homes in Texas lost power yesterday?",
+   "type": "refuse",
+   "unit": "",
+   "sql": "",
+   "gold": null
+  }
+ ]
+}
