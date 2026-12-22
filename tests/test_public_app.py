@@ -223,3 +223,75 @@ def test_an_identity_that_sees_no_warehouse_is_told_what_it_lacks(monkeypatch):
     monkeypatch.setattr(warehouse, "api", api)
     with pytest.raises(RuntimeError, match="Can use"):
         warehouse.query("SELECT 1")
+
+
+# ---- the helpers a runbook leans on ----
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "DELETE FROM grid_dev.gold.fact_demand_hourly",
+        "DROP TABLE grid_dev.ops.pipeline_run",
+        "INSERT INTO t VALUES (1)",
+        "SELECT 1; DROP TABLE t",
+        "  update t set a = 1",
+    ],
+)
+def test_the_sql_helper_refuses_anything_that_could_change_data(sql):
+    import sql as helper
+
+    with pytest.raises(SystemExit, match="only a single"):
+        helper.run(sql, ask=lambda text: pytest.fail("it reached the warehouse"))
+
+
+@pytest.mark.parametrize("sql", ["SELECT 1", "  select * from t;", "WITH a AS (SELECT 1) SELECT * FROM a",
+                                 "show tables in grid_dev.gold", "DESCRIBE grid_dev.ops.dq_result"])
+def test_the_sql_helper_passes_reads_through(sql):
+    import sql as helper
+
+    assert helper.run(sql, ask=lambda text: text) == sql
+
+
+def regions(**rows) -> pd.DataFrame:
+    frame = pd.DataFrame(rows).T
+    frame.columns = ["hours", "demand_mwh", "first_hour", "last_hour"]
+    frame.index.name = "region_code"
+    return frame
+
+
+def test_a_rebuild_that_matches_says_nothing_and_one_that_differs_names_the_region_and_number():
+    import rebuild_check
+
+    original = regions(ERCO=["8700", "1000.5", "a", "b"], PJM=["8700", "2000.0", "a", "b"])
+    assert rebuild_check.differences(original, original.copy()) == []
+    changed = original.copy()
+    changed.loc["PJM", "hours"] = "8699"
+    changed.loc["PJM", "last_hour"] = "c"
+    assert rebuild_check.differences(original, changed) == [
+        "PJM hours: 8700 before, 8699 after",
+        "PJM last_hour: b before, c after",
+    ]
+
+
+def test_a_region_that_is_in_only_one_environment_is_reported():
+    import rebuild_check
+
+    one = regions(ERCO=["1", "1", "a", "b"])
+    two = regions(ERCO=["1", "1", "a", "b"], CISO=["1", "1", "a", "b"])
+    assert rebuild_check.differences(one, two) == ["region CISO is missing from the original"]
+    assert rebuild_check.differences(two, one) == ["region CISO is missing from the rebuild"]
+
+
+def test_the_summary_asks_for_every_hour_before_the_cutoff_in_the_catalog_it_was_given():
+    import rebuild_check
+
+    asked = []
+
+    def ask(sql):
+        asked.append(sql)
+        return pd.DataFrame({"region_code": ["ERCO"], "hours": ["1"]})
+
+    rebuild_check.summary("grid_prod", "gold.fact_demand_hourly", "count(*) AS hours", "2026-12-20", ask)
+    assert "FROM grid_prod.gold.fact_demand_hourly WHERE ts_utc < '2026-12-20'" in asked[0]
+    assert "GROUP BY region_code" in asked[0]

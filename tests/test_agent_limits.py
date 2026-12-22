@@ -278,3 +278,30 @@ def test_asking_whether_the_day_is_used_up_does_not_use_it_up():
     assert [limit.exhausted() for _ in range(5)] == [False] * 5 and limit.everyone == 0
     limit.check("a"), limit.check("b")
     assert limit.exhausted()
+
+
+# ---- the weekly look at the log ----
+
+
+def test_the_log_report_counts_the_last_week_and_flags_more_than_five_per_cent_unchecked():
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import log_report
+
+    def event(days_ago, **more):
+        return json.dumps({"at": (NOW - timedelta(days=days_ago)).isoformat(), "seconds": 4, **more})
+
+    lines = (
+        [event(1, verified=True) for _ in range(18)]
+        + [event(2, verified=False)]
+        + [event(3, refused=True, verified=True)]
+        + [event(40, verified=False)]  # too old
+        + ["{broken", json.dumps({"verified": False})]  # no time: left out
+    )
+    report = log_report.summarise(lines, NOW, 7)
+    assert report["questions"] == 20 and report["refused"] == 1 and report["answered"] == 19
+    assert report["unverified"] == 1 and round(report["unverified_pct"], 1) == 5.3
+    assert report["median_seconds"] == 4
+    assert log_report.summarise([], NOW, 7)["unverified_pct"] == 0.0
