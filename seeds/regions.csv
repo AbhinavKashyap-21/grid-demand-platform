@@ -1,0 +1,6 @@
+region_code,region_name,timezone,peak_season
+ERCO,Texas (ERCOT),America/Chicago,summer
+CISO,California ISO,America/Los_Angeles,summer
+PJM,PJM Interconnection,America/New_York,summer
+MISO,Midcontinent ISO,America/Chicago,summer
+NYIS,New York ISO,America/New_York,summer

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+/*CSS*/
+header { padding: var(--s1) 2px var(--s5); }
+h1 { font-size: var(--t7); font-weight: 700; line-height: 1.08; letter-spacing: -0.005em; }
+header p { margin-top: var(--s2); font-size: var(--t4); color: var(--muted); max-width: 100ch; line-height: 1.5; }
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s4) var(--s6); }
+.figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s3); margin-top: var(--s2); }
+.meter { display: inline-flex; font-size: 72px; font-weight: 700; line-height: 1; height: 1em; overflow: hidden; font-variant-numeric: tabular-nums; }
+.digit { display: block; width: 0.52em; text-align: center; }
+.strip { display: block; transition: transform 1s var(--ease); }
+.strip i { display: block; height: 1em; font-style: normal; }
+.comma { display: block; width: 0.24em; text-align: center; }
+.unit { font-size: var(--t4); color: var(--stage-muted); }
+.delta { font-size: var(--t4); font-weight: 600; font-variant-numeric: tabular-nums; margin-left: var(--s2); }
+.delta.up { color: var(--up-stage); }
+.delta.down { color: var(--down-stage); }
+.badges { margin-top: var(--s3); min-height: 28px; }
+.stats { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.stat { background: var(--stage-chip); border: 1px solid var(--stage-rule); border-radius: var(--r2); padding: var(--s2) var(--s4); min-width: 130px; }
+.stat dt { font-size: var(--t1); color: var(--stage-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.stat dd { margin-top: 2px; font-size: var(--t4); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dot { fill: var(--sun); stroke: var(--stage); stroke-width: 2; }
+.peakmark { opacity: 0; transition: opacity 0.35s; }
+.peakmark.on { opacity: 1; }
+.peakmark.on .ring { animation: ring 1.1s var(--ease) 1; }
+.ring { fill: none; stroke: var(--sun); stroke-width: 2; opacity: 0; transform-box: fill-box; transform-origin: center; }
+@keyframes ring { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: scale(2.6); } }
+.peaklabel { fill: var(--sun); font-size: 13px; font-weight: 600; }
+
+.board { margin-top: var(--s5); }
+.row {
+  display: grid; grid-template-columns: minmax(180px, 3fr) minmax(130px, 4fr) minmax(96px, 1.4fr) minmax(64px, 1fr) minmax(210px, 2.6fr);
+  align-items: center; gap: var(--s4); width: 100%; min-height: 58px; padding: var(--s2) var(--s4); text-align: left;
+  font: inherit; color: inherit; background: transparent; border: 0; border-top: 1px solid var(--rule);
+}
+.head { min-height: 32px; font-size: var(--t2); color: var(--muted); border-top: 0; }
+.head .number { font-size: inherit; }
+button.row { cursor: pointer; position: relative; transition: background-color 0.2s; }
+button.row::before {
+  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 2px;
+  background: var(--marker); transform: scaleY(0); transition: transform 0.3s var(--ease);
+}
+button.row:hover { background: var(--hover); }
+button.row[aria-pressed="true"] { background: color-mix(in srgb, var(--marker) 13%, var(--page)); }
+button.row[aria-pressed="true"]::before { transform: scaleY(1); }
+button.row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); font-weight: 600; font-size: var(--t4); }
+.name .chip { font-size: var(--t1); padding: 0 var(--s2); }
+.narrow { display: none; }
+.number { font-variant-numeric: tabular-nums; font-size: var(--t4); text-align: right; }
+.spark { width: 100%; max-width: 340px; height: 38px; overflow: visible; }
+.spark path { fill: none; stroke: var(--down); stroke-width: 1.8; stroke-linejoin: round; stroke-dasharray: 1; animation: draw 0.9s var(--ease) both; }
+.spark line { stroke: var(--axis); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0.6; }
+.spark circle { fill: var(--sun); stroke: var(--page); stroke-width: 1; animation: appear 0.3s both; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.change { display: grid; grid-template-columns: minmax(80px, 190px) 62px; justify-content: start; align-items: center; gap: var(--s2); }
+.change .number.up { color: var(--up); }
+.change .number.down { color: var(--down); }
+.diverge { position: relative; height: 12px; }
+.diverge::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--axis); opacity: 0.55; }
+.diverge i { position: absolute; top: 2px; bottom: 2px; animation: grow 0.7s var(--ease) 0.5s both; }
+.diverge i.up { left: 50%; background: var(--up); border-radius: 0 3px 3px 0; transform-origin: left; }
+.diverge i.down { right: 50%; background: var(--down); border-radius: 3px 0 0 3px; transform-origin: right; }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.still .spark path, .still .spark circle, .still .diverge i { animation: none; }
+
+/* Held while intro.js plays over the page. It releases them one at a time. */
+.hold-figure .strip { transform: none !important; }
+.hold-board .board { opacity: 0; }
+.hold-board .spark path, .hold-board .spark circle, .hold-board .diverge i { animation-play-state: paused; }
+.hold-line #chart .model, .hold-line .peakmark { opacity: 0 !important; }
+h1:focus { outline: none; }
+
+@media (max-width: 640px) {
+  header { padding-inline: var(--s4); }
+  h1 { font-size: var(--t6); }
+  header p { font-size: var(--t3); }
+  .meter { font-size: 56px; }
+  .stage { padding: var(--s4) var(--s4) var(--s3); border-radius: 0; border-inline: 0; }
+  .delta { margin-left: 0; width: 100%; }
+  .stats { gap: var(--s2); }
+  .stat { min-width: 0; flex: 1 1 auto; padding: var(--s2) var(--s3); }
+  .board { padding-inline: var(--s2); }
+  .row { grid-template-columns: minmax(0, 1fr) 70px 46px 56px; gap: var(--s2); padding-inline: var(--s2); }
+  .name, .number { font-size: var(--t3); }
+  .wide { display: none; }
+  .narrow { display: inline; }
+  .row > :nth-child(2) { display: none; }
+  .change { grid-template-columns: 1fr; }
+  .diverge { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <p id="summary"></p>
+</header>
+
+<section class="stage" aria-labelledby="name">
+  <div class="top">
+    <div aria-live="polite">
+      <h2><i class="accent" id="accent"></i><span id="name"></span></h2>
+      <div class="figure"><span class="meter" id="meter" role="img"></span><span class="unit" id="unit"></span><span class="delta" id="delta"></span></div>
+      <div class="badges" id="badge"></div>
+    </div>
+    <dl class="stats">
+      <div class="stat"><dt>Peak hour<span class="info below" id="tip-peak" tabindex="0" role="note">i</span></dt><dd id="when"></dd></div>
+      <div class="stat"><dt>80% range<span class="info below" id="tip-range" tabindex="0" role="note">i</span></dt><dd id="range"></dd></div>
+      <div class="stat"><dt>Temperature</dt><dd id="temp"></dd></div>
+    </dl>
+  </div>
+  <div class="chart">
+    <div class="skeleton" id="skeleton"></div>
+    <svg id="chart" tabindex="0" role="img"></svg>
+    <div class="tip" id="tip"></div>
+  </div>
+  <p class="sr-only" id="story"></p>
+  <div class="foot">
+    <div class="legend">
+      <span><svg class="swatch" viewBox="0 0 24 12" aria-hidden="true"><line x1="0" y1="6" x2="24" y2="6" class="model"/></svg>Forecast demand</span>
+      <span><svg class="swatch" viewBox="0 0 24 12" aria-hidden="true"><rect width="24" height="12" rx="2" class="band"/></svg>80% range</span>
+      <span><svg class="swatch" viewBox="0 0 24 12" aria-hidden="true"><rect width="24" height="12" rx="2" style="fill: var(--sun); opacity: 0.3"/></svg>Forecast sunlight</span>
+    </div>
+    <div id="export"></div>
+  </div>
+  <p class="note" id="note"></p>
+</section>
+
+<div class="board" id="board">
+  <div class="row head">
+    <span>Region<span class="info" id="tip-iso" tabindex="0" role="note">i</span></span>
+    <span id="sparkhead"></span>
+    <span class="number" id="peakhead"></span>
+    <span class="number">Starts</span>
+    <span><span class="wide">Against 28-day average</span><span class="narrow">Change</span></span>
+  </div>
+</div>
+
+<script>
+/*COMMON*/
+/*PAGE*/
+</script>
+</body>
+</html>

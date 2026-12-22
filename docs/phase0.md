@@ -24,7 +24,7 @@
 
 ## Where this differs from the document so far
 
-- Terraform is applied from your computer with local state. Applying from CI needs a remote state backend first.
+- Terraform is applied from your computer with local state, and stays out of CI. HCP Terraform could not be set up, so schemas, the volume and their grants moved to the bundle (see [foundations.md](foundations.md)). Phase 0's test is read as: `bundle deploy` works from CI.
 - If `separate_catalogs=false`, also override the bundle variables `catalog` and `schema_prefix`.
 - `sp-deploy` is created by hand, because Terraform cannot create the identity it runs as.
 - No dependency lock file yet; CI pins the two tool versions.

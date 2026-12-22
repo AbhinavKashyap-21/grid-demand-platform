@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+/*CSS*/
+body { background: transparent; }
+.export, .export button { display: block; width: 100%; }
+</style>
+</head>
+<body>
+<span class="export"><button type="button" id="go"></button></span>
+<script>
+/*COMMON*/
+
+const go = $("#go");
+
+async function copy(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const box = document.createElement("textarea");
+    box.value = text;
+    document.body.appendChild(box);
+    box.select();
+    document.execCommand("copy");
+    box.remove();
+  }
+}
+
+if (DATA.kind === "link") {
+  go.textContent = "Copy link to this view";
+  go.addEventListener("click", async () => {
+    const view = new URL(window.parent.location.href);
+    view.searchParams.delete("intro"); // whoever opens the link decides for themselves
+    await copy(view.href);
+    go.textContent = "Link copied";
+    setTimeout(() => { go.textContent = "Copy link to this view"; }, 2000);
+  });
+} else {
+  go.textContent = "PNG image";
+  // Plotly draws a chart as layers of SVG on the page around this frame.
+  go.addEventListener("click", () => {
+    const layers = window.parent.document.querySelectorAll(`.st-key-${DATA.target} .js-plotly-plot .main-svg`);
+    if (layers.length) {
+      savePng(`${DATA.name}.png`, [...layers], { title: DATA.title, background: css("page"), ink: css("ink"), overlay: true });
+    }
+  });
+}
+</script>
+</body>
+</html>

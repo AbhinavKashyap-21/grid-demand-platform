@@ -1,0 +1,64 @@
+/* Styles for the hand-built parts. Every colour, size and radius comes from app/theme.py. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font); color: var(--ink); background: var(--page); overflow: hidden; }
+h1, h2, h3, .figure { font-family: var(--font-head); }
+h2 { font-size: var(--t5); font-weight: 600; display: flex; align-items: center; gap: var(--s2); }
+
+.stage { background: var(--stage); color: var(--stage-ink); border-radius: var(--r3); padding: var(--s5) var(--s5) var(--s4); }
+.dark .stage { border: 1px solid var(--rule); }
+.chart { position: relative; margin-top: var(--s2); }
+.chart svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+.chart svg:focus-visible { outline: 2px solid var(--sun); outline-offset: 4px; border-radius: 4px; }
+.axis { fill: var(--stage-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.grid { stroke: var(--stage-rule); stroke-width: 1; }
+.model { fill: none; stroke: var(--model); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.band { fill: var(--model); opacity: 0.22; }
+.cross { stroke: var(--stage-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+
+.tip {
+  position: absolute; top: 0; left: 0; z-index: 2; pointer-events: none; opacity: 0;
+  background: var(--tip); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--r2);
+  padding: var(--s2) var(--s3); font-size: var(--t2); line-height: 1.5; white-space: nowrap;
+  box-shadow: 0 6px 20px rgb(4 10 26 / 0.35); transition: opacity 0.15s;
+}
+.tip.on { opacity: 1; }
+.tip b { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s4); margin-top: var(--s3); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); font-size: var(--t2); color: var(--stage-muted); }
+.legend span { display: inline-flex; align-items: center; gap: var(--s2); }
+.swatch { width: 24px; height: 12px; flex: none; }
+.note { margin-top: var(--s3); font-size: var(--t2); color: var(--stage-muted); }
+
+.export { position: relative; }
+.export button {
+  font: 500 var(--t2) var(--font); color: inherit; background: transparent; cursor: pointer;
+  border: 1px solid var(--rule); border-radius: var(--r1); padding: 4px var(--s3); min-height: 28px;
+}
+.stage .export button { border-color: var(--stage-rule); color: var(--stage-ink); }
+.stage .export > button:hover { background: var(--stage-chip); }
+.export button:focus-visible { outline: 2px solid var(--model); outline-offset: 2px; }
+.export .menu {
+  position: absolute; right: 0; bottom: calc(100% + 4px); z-index: 4; display: none; min-width: 130px; padding: 4px;
+  border-radius: var(--r2); border: 1px solid var(--rule); background: var(--tip);
+}
+.export.open .menu { display: grid; gap: 2px; }
+.stage .export .menu button { border: 0; color: var(--ink); text-align: left; }
+.stage .export .menu button:hover { background: var(--hover); }
+
+/* Shown until the chart has drawn, shaped like what is coming. */
+.skeleton {
+  position: absolute; inset: 0; z-index: 1; border-radius: var(--r2); opacity: 0.55;
+  background:
+    linear-gradient(90deg, transparent 0, var(--stage-chip) 50%, transparent 100%),
+    repeating-linear-gradient(to bottom, var(--stage-rule) 0 1px, transparent 1px 56px);
+  background-size: 240px 100%, 100% 100%; background-repeat: no-repeat;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer { from { background-position: -240px 0, 0 0; } to { background-position: calc(100% + 240px) 0, 0 0; } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -10,14 +10,24 @@ variables:
   schema_prefix:
     description: Empty, or dev_/prod_ when both targets share one catalog
     default: ""
+  extract_sp_id:
+    description: Application ID of sp-extract, which may start the daily job
+    lookup:
+      service_principal: sp-extract
   pipeline_sp_id:
-    description: Application ID of sp-pipeline (Terraform output)
-    default: ""
+    description: Application ID of sp-pipeline (created by Terraform)
+    lookup:
+      service_principal: sp-pipeline
 
 targets:
   dev:
     default: true
-    mode: development
+    # Not `mode: development`: that renames schemas to dev_<user>_*. The path below is where development
+    # mode already kept this bundle's state, so existing jobs and the pipeline are updated, not recreated.
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
+    presets:
+      pipelines_development: true
     variables:
       catalog: grid_dev
   prod:

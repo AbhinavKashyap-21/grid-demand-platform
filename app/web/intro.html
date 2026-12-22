@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+</head>
+<body>
+<!-- Copied into the page around this frame, which has the fonts loaded already. This frame takes no
+     stylesheet of its own: one would hold up its script, and the first line with it, on a slow network. -->
+<template id="overlay">
+<style>
+#grid-intro {
+  position: fixed; inset: 0; z-index: 1000100; overflow: hidden; touch-action: none; cursor: pointer;
+  font-family: "Barlow", Bahnschrift, system-ui, sans-serif;
+  animation: gi-gone 0s 60s forwards; /* whatever happens to the script, the page comes back */
+}
+@keyframes gi-gone { to { visibility: hidden; } }
+#grid-intro * { box-sizing: border-box; margin: 0; padding: 0; }
+#grid-intro div, #grid-intro svg { position: absolute; }
+.gi-art, .gi-bg, .gi-row { inset: 0; }
+.gi-bg { background: var(--gi-bg); }
+.gi-dots {
+  inset: -16px; background-image: radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.6px);
+  background-size: 28px 28px;
+}
+.gi-line {
+  left: 12%; right: 12%; top: 50%; height: 1.5px; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--gi-muted) 18%, var(--gi-ink) 50%, var(--gi-muted) 82%, transparent);
+}
+.gi-waiting .gi-line { animation: gi-pulse 1.2s ease-in-out infinite; transform: scaleX(0.4); }
+@keyframes gi-pulse { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.85; } }
+.gi-sun { left: 0; right: 0; mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent); }
+.gi-row svg { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gi-row g { transform-origin: 0 0; }
+.gi-row path { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gi-row .gi-line-path { stroke-opacity: 0.75; }
+/* Softness and glow are faint wider strokes: a blur filter is worked out again every frame, and drops some. */
+.gi-row .gi-soft path { stroke-opacity: 0.3; }
+.gi-row .gi-glow { opacity: 0; }
+.gi-row .gi-glow path { stroke-opacity: 0.14; }
+.gi-row .gi-model { stroke: var(--gi-model); opacity: 0; }
+.gi-label {
+  white-space: nowrap; font: 600 15px/1.2 "Barlow Semi Condensed", Bahnschrift, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; letter-spacing: 0.02em;
+}
+.gi-title, .gi-summary { text-wrap: wrap; }
+.gi-title span { display: inline-block; }
+#grid-intro .gi-skip {
+  position: absolute; right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); min-width: 72px; min-height: 44px;
+  padding: 0 18px; font: 600 15px "Barlow", Bahnschrift, system-ui, sans-serif; cursor: pointer;
+  color: var(--gi-ink); background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.28); border-radius: 999px;
+}
+#grid-intro .gi-skip:hover { background: rgb(255 255 255 / 0.16); }
+#grid-intro .gi-skip:focus-visible { outline: 2px solid var(--gi-sun); outline-offset: 2px; }
+@media (max-width: 640px) { .gi-label { font-size: 12px; } }
+</style>
+<div class="gi-art" aria-hidden="true">
+  <div class="gi-bg"></div>
+  <div class="gi-dots"></div>
+  <div class="gi-sun"></div>
+  <div class="gi-line"></div>
+</div>
+<button type="button" class="gi-skip">Skip</button>
+</template>
+<script>
+/*COMMON*/
+/*PAGE*/
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+/* The Streamlit page around the hand-built parts. Every colour and size comes from app/theme.py. */
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] { background: var(--page); color: var(--ink); }
+[data-testid="stHeader"] {
+  background: var(--header); border-bottom: 1px solid var(--rule);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+[data-testid="stMainBlockContainer"] { max-width: 1440px; padding: 4.75rem var(--s6) var(--s7); }
+.stApp h1, .stApp h2, .stApp h3 { color: var(--ink); font-family: var(--font-head); }
+[data-testid="stMarkdownContainer"] p, [data-testid="stWidgetLabel"] p { color: var(--ink); }
+[data-testid="stCaptionContainer"] { opacity: 1; }
+[data-testid="stCaptionContainer"] p { color: var(--muted); font-size: var(--t2); }
+:where(a, button, summary, input, [tabindex]):focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+
+/* Brand and pill navigation. */
+[data-testid="stHeaderLogo"] { flex: none; }
+:has(> [data-testid="stHeaderLogo"]) { display: flex; align-items: center; margin-right: var(--s4); }
+:has(> [data-testid="stHeaderLogo"])::after {
+  content: "Grid Demand"; margin-left: var(--s2); white-space: nowrap; color: var(--ink);
+  font: 700 var(--t5) / 1 var(--font-head);
+}
+[data-testid="stTopNavLink"] { border-radius: 999px; padding: var(--s1) var(--s3); transition: background-color 0.2s; }
+[data-testid="stTopNavLink"] span, [data-testid="stSidebarNavLink"] span { color: var(--muted); font-weight: 500; }
+[data-testid="stTopNavLink"]:hover, [data-testid="stSidebarNavLink"]:hover { background: var(--hover); }
+[data-testid="stTopNavLink"][aria-current="page"], [data-testid="stSidebarNavLink"][aria-current="page"] { background: var(--accent-soft); }
+[data-testid="stTopNavLink"][aria-current="page"] span, [data-testid="stSidebarNavLink"][aria-current="page"] span { color: var(--accent); font-weight: 600; }
+[data-testid="stSidebar"] { background: var(--surface); border-right: 1px solid var(--rule); }
+[data-testid="stSidebarCollapseButton"] span { color: var(--ink); }
+[data-testid="stSidebarNavLink"] { min-height: 44px; align-items: center; }
+
+/* The narrow-screen menu button says what it is. */
+[data-testid="stExpandSidebarButton"] {
+  width: auto; min-height: 40px; padding: 0 var(--s3); gap: var(--s2);
+  border: 1px solid var(--rule); border-radius: var(--r2); color: var(--ink);
+}
+[data-testid="stExpandSidebarButton"] > span { display: none; }
+[data-testid="stExpandSidebarButton"]::after { content: "\2630\00a0 Menu"; font: 600 var(--t3) var(--font); color: var(--ink); }
+
+/* Settings and the Dark switch, top right. */
+.st-key-mode { position: fixed; top: 0.6rem; right: 1.25rem; z-index: 999999; width: auto !important; gap: var(--s3); }
+.st-key-mode > div { width: auto !important; flex: none !important; }
+[data-testid="stPopover"] button, [data-testid="stBaseButton-secondary"] {
+  background: var(--page); border-color: var(--rule); color: var(--ink); min-height: 32px; padding-block: 2px;
+}
+[data-testid="stPopover"] button p, [data-testid="stBaseButton-secondary"] p { color: var(--ink); font-size: var(--t2); }
+[data-testid="stPopover"] button span { color: var(--ink); }
+[data-testid="stPopoverBody"] { background: var(--surface); border: 1px solid var(--rule); color: var(--ink); min-width: 220px; }
+[data-testid="stPopoverBody"] > div { background: transparent; }
+[data-testid="stRadio"] label p, [data-testid="stCheckbox"] label p { color: var(--ink); }
+
+/* Selectors: one segmented style everywhere. */
+[data-testid^="stBaseButton-segmented_control"], [data-testid^="stBaseButton-pills"] {
+  background: var(--page); border-color: var(--rule); color: var(--ink); min-height: 36px;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+[data-testid^="stBaseButton-segmented_control"] p, [data-testid^="stBaseButton-pills"] p { color: var(--ink); }
+[data-testid^="stBaseButton-segmented_control"]:hover, [data-testid^="stBaseButton-pills"]:hover { background: var(--hover); }
+[data-testid="stBaseButton-segmented_controlActive"], [data-testid="stBaseButton-pillsActive"] {
+  background: var(--accent-soft) !important; border-color: var(--accent); z-index: 1;
+}
+[data-testid="stBaseButton-segmented_controlActive"] p, [data-testid="stBaseButton-pillsActive"] p { color: var(--accent); font-weight: 600; }
+
+[data-testid="stExpander"] details { border-color: var(--rule); border-radius: var(--r2); }
+[data-testid="stExpander"] summary { background: var(--surface); border-radius: var(--r2); }
+[data-testid="stExpander"] summary, [data-testid="stExpander"] summary span, [data-testid="stExpander"] summary p { color: var(--ink); }
+[data-testid="stExpander"] summary:hover { background: var(--hover); }
+[data-testid="stSelectbox"] div[data-baseweb="select"] > div { background: var(--surface); border-color: var(--rule); color: var(--ink); }
+[data-baseweb="popover"] ul, [data-baseweb="popover"] li { background: var(--tip); color: var(--ink); }
+
+/* Headings, status line, empty states. */
+.page-head h1 { font-size: var(--t7); font-weight: 700; line-height: 1.1; padding: 0; margin: 0; }
+.page-head p { margin: var(--s1) 0 0; color: var(--muted); font-size: var(--t4); }
+.section h2 { font-size: var(--t5); font-weight: 600; padding: 0; margin: 0; line-height: 1.25; }
+.section p { margin: 0; color: var(--muted); font-size: var(--t2); }
+.status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s3); font-size: var(--t2); color: var(--muted); font-variant-numeric: tabular-nums; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+.status.stale i { background: var(--bad); border-radius: 1px; }
+.status.stale b { color: var(--bad); }
+.empty-state {
+  border: 1px dashed var(--axis); border-radius: var(--r2); padding: var(--s3) var(--s4);
+  color: var(--muted); font-size: var(--t3); line-height: 1.5;
+}
+.empty-state b { display: block; color: var(--ink); font-weight: 600; }
+[data-testid="stMain"] hr { border: 0; border-top: 1px solid var(--rule); }
+.takeaway { font-size: var(--t4); font-weight: 600; color: var(--ink); line-height: 1.45; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.lead { margin: 0; font-size: var(--t3); color: var(--ink); }
+
+/* Data health. */
+.cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s4); }
+.card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r3); padding: var(--s4); }
+.card h3 { display: flex; align-items: center; gap: var(--s2); font-size: var(--t4); font-weight: 600; padding: 0; margin: 0; line-height: 1.3; }
+.card .state { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s3); font-weight: 600; color: var(--good); }
+.card .state::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.card .state.old { color: var(--bad); }
+.card .state.old::before { border-radius: 1px; }
+.card p { margin: var(--s1) 0 0; font-size: var(--t2); color: var(--muted); font-variant-numeric: tabular-nums; }
+.card p b { color: var(--ink); font-weight: 600; }
+.strips { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: var(--s2) var(--s4); align-items: center; font-size: var(--t2); color: var(--muted); }
+.strips .name { display: flex; align-items: center; gap: var(--s2); color: var(--ink); font-weight: 500; }
+.cells { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: 22px; }
+.cells i { border-radius: 2px; background: var(--good); }
+.cells i.gaps { background: var(--bad); }
+.cells i.suspect { background: var(--warn); }
+.cells i.partial { opacity: 0.4; }
+.key-row { display: flex; flex-wrap: wrap; gap: var(--s4); font-size: var(--t2); color: var(--muted); }
+.key-row i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+
+/* Charts draw the way time runs; bars rise from zero. */
+[class*="st-key-trend-"] [data-testid="stPlotlyChart"] { animation: wipe 1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+[class*="st-key-bars-"] .barlayer .point path {
+  transform-box: fill-box; transform-origin: bottom; animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+[class*="st-key-bars-"] .barlayer .bartext { animation: appear 0.3s 0.7s both; }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+
+/* Loading placeholders shaped like a chart. */
+[data-testid="stSkeleton"] {
+  background:
+    linear-gradient(90deg, transparent, var(--hover), transparent),
+    repeating-linear-gradient(to bottom, var(--rule) 0 1px, transparent 1px 56px) !important;
+  background-size: 240px 100%, 100% 100% !important; background-repeat: no-repeat !important;
+  border-radius: var(--r2); animation: shimmer 1.2s linear infinite !important;
+}
+@keyframes shimmer { from { background-position: -240px 0, 0 0; } to { background-position: calc(100% + 240px) 0, 0 0; } }
+
+/* New data notice, keyboard help. */
+.st-key-toast {
+  position: fixed; right: var(--s5); bottom: var(--s5); z-index: 999998; width: auto !important;
+  background: var(--surface); border: 1px solid var(--accent); border-radius: var(--r3);
+  padding: var(--s3) var(--s4); box-shadow: 0 8px 28px rgb(4 10 26 / 0.3);
+}
+.st-key-hidden, .st-key-intro { position: absolute; height: 0; overflow: hidden; }
+/* The intro draws over the page from a frame that takes no room in it. */
+[data-testid="stLayoutWrapper"]:has(> .st-key-intro) { position: absolute; width: 0; height: 0; overflow: hidden; }
+#grid-keys {
+  position: fixed; right: var(--s5); top: 4rem; z-index: 1000000; min-width: 260px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--r3);
+  padding: var(--s4) var(--s5); box-shadow: 0 12px 36px rgb(4 10 26 / 0.35); font: var(--t3) / 2 var(--font);
+}
+#grid-keys kbd { display: inline-block; min-width: 2.4em; margin-right: var(--s3); text-align: center; border: 1px solid var(--rule); border-radius: var(--r1); font: 600 var(--t2) var(--font); }
+
+@media (max-width: 1100px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] { padding: 4.25rem var(--s4) var(--s6); }
+  .page-head h1 { font-size: var(--t6); }
+  .page-head p { font-size: var(--t3); }
+  :has(> [data-testid="stHeaderLogo"]) { margin-right: 0; }
+  :has(> [data-testid="stHeaderLogo"])::after { font-size: var(--t4); }
+  :has(> [data-testid="stExpandSidebarButton"]) { margin-left: var(--s2) !important; }
+  [data-testid="stExpandSidebarButton"] { padding: 0 var(--s2); }
+  .st-key-mode [data-testid="stPopover"] button > div:has(> svg) { display: none; }
+  .status .sep { display: none; }
+  [data-testid^="stBaseButton-segmented_control"], [data-testid^="stBaseButton-pills"] { min-height: 44px; }
+  .st-key-mode { right: var(--s3); gap: var(--s2); }
+  .st-key-mode [data-testid="stPopover"] button p { display: none; }
+  .st-key-mode [data-testid="stCheckbox"] label p { font-size: 0; }
+  .st-key-mode [data-testid="stCheckbox"] label p::after { content: "Dark"; font-size: var(--t2); }
+  .cards { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  .card { padding: var(--s3) var(--s4); }
+  .card .state { margin-top: var(--s2); }
+  .strips { grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  .st-key-overview iframe, .st-key-forecast iframe { width: calc(100% + 2 * var(--s4)) !important; max-width: none; margin-left: calc(-1 * var(--s4)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

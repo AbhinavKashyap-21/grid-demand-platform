@@ -8,5 +8,13 @@ resources:
       libraries:
         - file:
             path: ../src/grid/pipeline/bronze.py
+        - file:
+            path: ../src/grid/pipeline/silver.py
+        - file:
+            path: ../src/grid/pipeline/gold.py
       configuration:
         grid.landing_path: /Volumes/${var.catalog}/${var.schema_prefix}bronze/landing
+        grid.catalog: ${var.catalog}
+        grid.schema_prefix: ${var.schema_prefix}
+        grid.seed_path: ${workspace.file_path}/seeds
+        grid.source_path: ${workspace.file_path}/src
