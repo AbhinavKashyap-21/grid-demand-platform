@@ -57,6 +57,9 @@ Press `?` for keyboard shortcuts. [CHANGES.md](CHANGES.md) lists what each page 
 
 - Colour, spacing, radius and type are set once in `app/theme.py`, for black dark mode (the default) and for light
   mode. The page stylesheet, the hand-built charts and the Plotly template all read from it.
+- The page opens dark and the Dark switch changes it. Streamlit's own start-up screen is light and is drawn before
+  the app runs, so it shows for a moment first: about 0.2 s measured on this computer, longer on a host. The app
+  cannot change that screen.
 - Regions have one order, one spelling and one accent each. The accent is always shown with the name.
 - A navy panel (near black in dark mode) holds tomorrow's demand, with the forecast sunlight as amber shading.
 - Line style as well as colour tells the series apart: actual demand, the model, and the grid operator

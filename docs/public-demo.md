@@ -20,17 +20,18 @@ day. It has no warehouse, no Databricks login for visitors and no data folder of
 
 ## Setting it up: your steps
 
-Each step says how to check it. The first two are the ones that cannot be undone, so they come first and wait for you.
+Each step says how to check it. Step 1, the one that makes data public, is done.
 
-### 1. Publish the first snapshot (this makes the data public)
+### 1. Publish the snapshot (done on 22 Dec 2026; by hand until step 4)
 
-From your machine, signed in to Databricks and GitHub:
+The first snapshot went out on 22 December 2026 at 17:35 UTC, with your go-ahead. Until step 4 is set up the demo
+shows that day's data, and these commands, from your machine signed in to Databricks and GitHub, refresh it:
 
     python scripts/snapshot.py
     python scripts/publish_snapshot.py --dry-run
     python scripts/publish_snapshot.py
 
-It creates the release called `snapshot` on the repository with seven small Parquet files and a manifest. They hold EIA
+They put seven small Parquet files and a manifest on the release called `snapshot`. They hold EIA
 demand and generation, Open-Meteo weather and this project's forecasts: nothing private. Check:
 
     curl -sL https://github.com/AbhinavKashyap-21/grid-demand-platform/releases/download/snapshot/manifest.json
@@ -42,10 +43,15 @@ At share.streamlit.io, sign in with GitHub and create an app with:
 | Field | Value |
 |---|---|
 | Repository | `AbhinavKashyap-21/grid-demand-platform` |
-| Branch | `main` |
+| Branch | `phase-6-release` until pull requests 5, 6 and 7 are merged into `main`, then `main` |
 | Main file path | `app/streamlit_app.py` |
 | Python version (Advanced settings) | 3.12 (it cannot be changed after deploying without deleting the app) |
 | Secrets (Advanced settings) | `GRID_PUBLIC = "1"` |
+
+`main` does not have the public mode yet (the snapshot download, the recorded answers), so an app deployed from it
+would find no data. Either merge 5, 6 and 7 first and deploy from `main`, or deploy from `phase-6-release` now. The
+docs do not say whether a deployed app's branch can be changed in place; if its settings (the app's menu on
+share.streamlit.io, then Settings) do not offer it, delete the app and create it again from `main`.
 
 Dependencies come from `app/requirements.txt`: Community Cloud looks in the folder of the main file first. If the
 first build fails, its log names the package.
