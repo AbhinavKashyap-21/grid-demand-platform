@@ -69,7 +69,8 @@ def regions() -> dict[str, dict]:
 
 
 def mode() -> str:
-    return "dark" if st.session_state.get("dark") else "light"
+    """Dark unless the visitor chose light: the page opens dark, and `?dark=0` in the address says light."""
+    return "dark" if st.session_state.get("dark", True) else "light"
 
 
 def unit() -> str:
@@ -104,7 +105,7 @@ def start() -> None:
         for option in allowed:
             if query.get(name) == str(option):
                 st.session_state[f"kept_{name}"] = option
-    st.session_state["dark"] = query.get("dark") == "1"
+    st.session_state["dark"] = query.get("dark") != "0"  # dark is the default; only "0" asks for light
     st.session_state["unit"] = "GW" if query.get("unit") == "gw" else "MWh"
     st.session_state["time"] = "UTC" if query.get("tz") == "utc" else "Local"
     st.session_state["kept_cmp"] = [k for k in query.get("cmp", "").split(",") if k in COMPARE]
@@ -114,8 +115,8 @@ def start() -> None:
 def sync_url(page: str) -> None:
     """Writes what this page is showing into the address."""
     wanted = {}
-    if mode() == "dark":
-        wanted["dark"] = "1"
+    if mode() == "light":  # dark is what an address without "dark" means, so only light is written
+        wanted["dark"] = "0"
     if unit() == "GW":
         wanted["unit"] = "gw"
     if utc():

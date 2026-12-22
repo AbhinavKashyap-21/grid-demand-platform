@@ -48,14 +48,15 @@ To reproduce the 12-month backtest: `python scripts/backtest.py --last-month 202
 Pages: overview, forecast, history, accuracy, data health and Ask (the [assistant](#assistant)). It reads the
 snapshot only; it is not deployed yet.
 
-The address keeps the page, region, period, comparisons, units, times and dark mode (`?dark=1`).
+The address keeps the page, region, period, comparisons, units, times and light mode (`?dark=0`). The page opens
+dark; the **Dark** switch in the corner, or the `D` key, changes it.
 **Settings** switches between MWh and GW and between local time and UTC, and copies a link to the view.
 Press `?` for keyboard shortcuts. [CHANGES.md](CHANGES.md) lists what each page does.
 
 ### Design
 
-- Colour, spacing, radius and type are set once in `app/theme.py`, for light and black dark mode. The page
-  stylesheet, the hand-built charts and the Plotly template all read from it.
+- Colour, spacing, radius and type are set once in `app/theme.py`, for black dark mode (the default) and for light
+  mode. The page stylesheet, the hand-built charts and the Plotly template all read from it.
 - Regions have one order, one spelling and one accent each. The accent is always shown with the name.
 - A navy panel (near black in dark mode) holds tomorrow's demand, with the forecast sunlight as amber shading.
 - Line style as well as colour tells the series apart: actual demand, the model, and the grid operator

@@ -7,7 +7,7 @@ that what you show is what a stranger gets. About 3 minutes; the script below is
 
 - Run `python scripts/smoke.py <address>` and open the address once in a private window, so that the app is awake and
   the numbers are loaded.
-- Browser window about 1440 by 900, at 100% zoom, light theme (show dark once at the end), with bookmarks and other tabs
+- Browser window about 1440 by 900, at 100% zoom, dark theme, which is how the page opens (show light once at the end), with bookmarks and other tabs
   hidden. Close anything with names or emails in it.
 - On Windows, Win + Alt + R records with the Game Bar; OBS also works. Record the browser window only, with your voice.
 - Clear the Ask page's intro by visiting it once, or keep it: it is part of the show.
@@ -23,7 +23,7 @@ that what you show is what a stranger gets. About 3 minutes; the script below is
 | 1:40 | Data health | "Anything that fails a quality rule is set aside and counted here, not dropped silently." |
 | 1:55 | Ask: click the first example | "The assistant answers in plain words from four read-only tools. It cannot run free SQL." Let the answer and chart show. "Every number is checked against the data before it appears. The query is here." Open **The query behind this answer**. |
 | 2:30 | The recorded-answer note | "On this public copy the examples are recordings from the real assistant, and it says so. Live questions are capped, so it stays free and safe." |
-| 2:45 | Dark mode, then back | "Light or dark." |
+| 2:45 | Switch to light with the Dark switch, then back | "It opens dark; light is one switch away." |
 | 2:55 | The repository on GitHub, then the Actions tab | "Everything is in the open: the code, the tests, the daily run and the check that watches it." |
 | 3:00 | End | |
 
