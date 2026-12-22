@@ -49,6 +49,10 @@ resources:
           spec:
             environment_version: "3"
             dependencies: ["mlflow>=3.1,<4", "scikit-learn==1.9.0"]
+      # Listing permissions makes the bundle own the whole list, so a deploy from a laptop would take sp-deploy
+      # off the job and the next deploy from CI would be refused. Naming both keeps either way working.
       permissions:
         - level: CAN_MANAGE_RUN
           service_principal_name: ${var.extract_sp_id}
+        - level: CAN_MANAGE
+          service_principal_name: ${var.deploy_sp_id}

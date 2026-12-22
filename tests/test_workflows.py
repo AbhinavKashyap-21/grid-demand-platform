@@ -77,3 +77,28 @@ def test_without_the_snapshot_identity_the_publish_job_says_so_and_does_nothing(
     assert all(step.get("if") == "steps.ready.outputs.go == 'true'" for step in rest)
     commands = [step["run"] for step in rest if "run" in step]
     assert commands.index("python scripts/snapshot.py") < commands.index("python scripts/publish_snapshot.py")
+
+
+# ---- the bundle: who may manage what, whoever deploys ----
+
+
+def bundle(name: str) -> dict:
+    return yaml.safe_load((ROOT / name).read_text(encoding="utf-8"))
+
+
+def test_every_variable_the_bundle_uses_is_declared():
+    declared = set(bundle("databricks.yml")["variables"])
+    used = set()
+    for path in [ROOT / "databricks.yml", *sorted((ROOT / "resources").glob("*.yml"))]:
+        used |= set(re.findall(r"\$\{var\.([a-z_]+)\}", path.read_text(encoding="utf-8")))
+    assert used <= declared, sorted(used - declared)
+
+
+def test_the_daily_job_keeps_the_deployer_and_the_extractor_whoever_deploys():
+    """A laptop deploy would lock CI out if sp-deploy were not named: the bundle owns the whole list."""
+    job = bundle("resources/daily.job.yml")["resources"]["jobs"]["daily"]
+    granted = {(p["level"], p["service_principal_name"]) for p in job["permissions"]}
+    assert granted == {("CAN_MANAGE_RUN", "${var.extract_sp_id}"), ("CAN_MANAGE", "${var.deploy_sp_id}")}
+    lookups = bundle("databricks.yml")["variables"]
+    assert lookups["deploy_sp_id"]["lookup"] == {"service_principal": "sp-deploy"}
+    assert lookups["extract_sp_id"]["lookup"] == {"service_principal": "sp-extract"}
