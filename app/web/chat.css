@@ -48,3 +48,6 @@
   [data-testid="stChatMessage"] { padding: var(--s3); }
   [data-testid="stChatMessage"] table { display: block; overflow-x: auto; max-width: 100%; }
 }
+/* The opening draws over the page from a frame that takes no room in it. */
+.st-key-askintro { position: absolute; height: 0; overflow: hidden; }
+[data-testid="stLayoutWrapper"]:has(> .st-key-askintro) { position: absolute; width: 0; height: 0; overflow: hidden; }

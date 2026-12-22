@@ -4,7 +4,7 @@ import html
 import json
 import time
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -15,6 +15,7 @@ import ui
 from grid.agent.backend import SnapshotBackend
 from grid.agent.charts import chart_spec, describe, shown
 from grid.agent.planner import Assistant, RateLimit, Reply, TraceLog
+from grid.agent.sample import sample_answer
 from grid.agent.tools import Toolbox
 from grid.dashboard import FUEL_GROUPS, SOURCE_NAMES
 from grid.llm.chat import DatabricksChat
@@ -28,6 +29,7 @@ EXAMPLES = [
     "What was peak demand in PJM yesterday?",
     "Which region's electricity use grew the most from 2024 to 2025?",
 ]
+OPENING_REGION = "ERCO"  # the first example asks about Texas
 SOURCE_NAMES_PLAIN = {
     "fact_demand_hourly": "Hourly demand",
     "fact_generation_hourly": "Generation by fuel",
@@ -55,10 +57,31 @@ def _backend(written: float) -> SnapshotBackend:
     return SnapshotBackend.from_folder(ui.SNAPSHOT)
 
 
+def today() -> date:
+    return datetime.now(UTC).date()
+
+
 def make_assistant() -> Assistant:
     limit, log = _shared()
-    tools = Toolbox(_backend(st.session_state["stamp"]), datetime.now(UTC).date())
+    tools = Toolbox(_backend(st.session_state["stamp"]), today())
     return Assistant(DatabricksChat(), tools, log, limit)
+
+
+def opening() -> dict | None:
+    """What the first visit opens with: the first example, answered from tomorrow's forecast by the
+    assistant's own tool, no model involved. None when there is none, and the page just opens."""
+    try:
+        written = st.session_state.get("stamp")
+        if written is None:
+            return None
+        day = today()
+        example = sample_answer(Toolbox(_backend(written), day), day, OPENING_REGION,
+                                theme.SHORT[OPENING_REGION], EXAMPLES[0])
+    except Exception:  # the opening is never worth a broken page
+        return None
+    if example:
+        example["chips"] = plain_names(example.pop("sources"))
+    return example
 
 
 # ---- the page ----
@@ -83,6 +106,8 @@ def pick(question: str) -> None:
 
 
 def welcome() -> None:
+    if example := opening():
+        ui.ask_intro(example)  # first, so that it covers the page while the examples are still being drawn
     st.html("<p class='lead'>Try one of these, or type your own question below.</p>")
     with st.container(key="examples"):
         for index, question in enumerate(EXAMPLES):
@@ -159,15 +184,18 @@ def extras(index: int, message: dict) -> None:
         st.feedback("thumbs", key=f"rate-{index}", on_change=rated, args=(index,))
 
 
+def plain_names(sources) -> list[str]:
+    """The tables an answer used, in the words a visitor would use."""
+    names: list[str] = []
+    for source in sources:
+        name = SOURCE_NAMES_PLAIN.get(source.split(" ")[0].removeprefix("gold."), source)
+        if name not in names:
+            names.append(name)
+    return names
+
+
 def sources(message: dict) -> None:
-    names = []
-    for result in message["results"]:
-        if result.get("error"):
-            continue
-        for source in result.get("sources", []):
-            name = SOURCE_NAMES_PLAIN.get(source.split(" ")[0].removeprefix("gold."), source)
-            if name not in names:
-                names.append(name)
+    names = plain_names(s for r in message["results"] if not r.get("error") for s in r.get("sources", []))
     if not names:
         return
     chips = "".join(f"<span class='src-chip'>{html.escape(n)}</span>" for n in names)

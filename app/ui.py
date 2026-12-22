@@ -272,6 +272,16 @@ def intro() -> None:
     component("intro", {"accents": theme.ACCENTS["dark"], "tokens": tokens, "fit": False}, 0)
 
 
+def ask_intro(example: dict) -> None:
+    """The opening of a first visit to Ask: web/askintro.js draws it over the page, then removes it."""
+    colours = theme.COLORS[mode()]
+    names = ("stage", "stage-ink", "stage-muted", "stage-rule", "stage-chip", "sun")
+    tokens = {name: colours[name] for name in names}
+    tokens["good"] = theme.COLORS["dark"]["good"]  # on the dark stage in both modes
+    accent = theme.ACCENTS["dark"][example["region"]]
+    component("askintro", {"example": example, "accent": accent, "tokens": tokens, "fit": False}, 0)
+
+
 @st.fragment(run_every=900)
 def watch() -> None:
     """Every 15 minutes, say so if a newer snapshot has arrived. Nothing changes until asked."""

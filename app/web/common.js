@@ -15,10 +15,11 @@ const signed = (v) => `${v >= 0 ? "+" : "\u2212"}${Math.abs(v).toFixed(1)}%`;
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-/* Whether this visit should open with the intro: the first of the browser session, unless the address says. */
-function introWanted() {
+/* Whether this visit should open with the intro: the first of the browser session, unless the address says.
+   Each page that opens with one keeps its own note of having played it. */
+function introWanted(key = "grid-intro") {
   const asked = new URL(window.parent.location.href).searchParams.get("intro");
-  return asked === "1" || (asked !== "0" && !sessionStorage.getItem("grid-intro"));
+  return asked === "1" || (asked !== "0" && !sessionStorage.getItem(key));
 }
 
 function node(name, attrs = {}, parent) {

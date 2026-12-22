@@ -1,6 +1,7 @@
 """The Ask page, run by Streamlit's own test runner with a scripted model and the synthetic frames."""
 
 import json
+import re
 import sys
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -12,6 +13,8 @@ from test_agent_tools import frames
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "app")]
 
+import theme  # noqa: E402
+import ui  # noqa: E402
 from views import chat  # noqa: E402
 
 from grid.agent.backend import SnapshotBackend  # noqa: E402
@@ -35,16 +38,37 @@ def page():
     chat.page()
 
 
-def start(monkeypatch, tmp_path, model=None, dark=False) -> AppTest:
-    """The page with the model replaced by a script; no waiting between words."""
+def start(monkeypatch, tmp_path, model=None, dark=False, day=None, parts=None, broken=False) -> AppTest:
+    """The page with the model replaced by a script; no waiting between words.
+
+    With a `day`, the page can read the frames to open with a worked example, as it does on a real snapshot;
+    `parts` then collects the hand-built parts it would draw, and `broken` makes the data unreadable."""
     if model is not None:
         box = Toolbox(SnapshotBackend(frames(), datetime(2026, 12, 22, 14, tzinfo=UTC)), date(2026, 12, 22))
         assistant = Assistant(model, box, TraceLog(tmp_path / "assistant.jsonl"), RateLimit())
         monkeypatch.setattr(chat, "make_assistant", lambda: assistant)
     monkeypatch.setattr(chat, "words", lambda text: iter([text]))
     monkeypatch.setattr(chat, "LOGS", tmp_path)
+    if day is not None:
+        backend = SnapshotBackend(frames(), datetime(2026, 12, 22, 14, tzinfo=UTC))
+
+        def snapshot(written):
+            if broken:
+                raise RuntimeError("Traceback: token dapi-SECRET-123 at https://example.internal/api")
+            return backend
+
+        monkeypatch.setattr(chat, "_backend", snapshot)
+        monkeypatch.setattr(chat, "today", lambda: day)
+    if parts is not None:
+
+        def record(page, data, height, key=None):
+            parts.append((page, data, height))
+
+        monkeypatch.setattr(ui, "component", record)
     at = AppTest.from_function(page, default_timeout=30)
     at.session_state["dark"] = dark
+    if day is not None:
+        at.session_state["stamp"] = 1.0
     return at.run()
 
 
@@ -178,3 +202,69 @@ def test_a_rating_is_logged_with_the_question_and_the_query_ids(monkeypatch, tmp
     )
     assert chat.feedback_line(message, 0, None)["rating"] == "down"
     assert chat.feedback_line(message, None, None)["rating"] is None
+
+
+# ---- the opening of a first visit ----
+
+TODAY = date(2026, 12, 22)
+
+
+def test_a_first_visit_opens_with_the_first_example_answered_from_tomorrows_forecast(monkeypatch, tmp_path):
+    parts = []
+    at = start(monkeypatch, tmp_path, day=TODAY, parts=parts)
+    assert not at.exception and [b.label for b in at.button] == chat.EXAMPLES
+    [(name, data, height)] = parts
+    example = data["example"]
+    assert (name, height, data["fit"]) == ("askintro", 0, False)
+    assert example["question"] == chat.EXAMPLES[0] and example["name"] == "Texas"
+    assert (example["peak"], example["checked"]) == (1023, True)
+    assert example["chips"] == ["Forecasts"] and "sources" not in example
+    assert data["accent"] == theme.ACCENTS["dark"]["ERCO"]
+    wanted = {"stage", "stage-ink", "stage-muted", "stage-rule", "stage-chip", "sun", "good"}
+    assert wanted <= set(data["tokens"])
+
+
+def test_the_opening_is_not_drawn_again_once_a_question_has_been_asked(monkeypatch, tmp_path):
+    parts = []
+    model = Script(
+        ModelReply(tool_calls=[call("get_forecast", FORECAST)]), ModelReply(text="Peak is 1,023 MWh.")
+    )
+    at = start(monkeypatch, tmp_path, model, day=TODAY, parts=parts)
+    assert len(parts) == 1
+    ask(at, "What is the peak in Texas tomorrow?")
+    assert len(parts) == 1 and not at.exception
+
+
+@pytest.mark.parametrize("trouble", ["no forecast for tomorrow", "data that cannot be read"])
+def test_when_there_is_nothing_real_to_open_with_the_page_just_opens(monkeypatch, tmp_path, trouble):
+    parts = []
+    day = date(2026, 12, 30) if trouble.startswith("no forecast") else TODAY
+    at = start(monkeypatch, tmp_path, day=day, parts=parts, broken=trouble.startswith("data"))
+    assert not at.exception and not parts
+    assert [b.label for b in at.button] == chat.EXAMPLES
+    assert "SECRET" not in everything(at) and "Traceback" not in everything(at)
+
+
+def test_a_page_that_has_not_read_a_snapshot_has_no_opening(monkeypatch, tmp_path):
+    parts = []
+    start(monkeypatch, tmp_path, parts=parts)
+    assert not parts
+
+
+def test_the_opening_is_written_into_a_page_of_its_own_with_the_example_inside_it(monkeypatch, tmp_path):
+    written = []
+    monkeypatch.setattr(ui.components, "html", lambda text, height=None, **kw: written.append((text, height)))
+    start(monkeypatch, tmp_path, day=TODAY)
+    [(text, height)] = written
+    assert height == 0
+    assert not re.search(r"/\*COMMON\*/|/\*PAGE\*/|__DATA__", text)  # every slot was filled
+    line = re.search(r"^const DATA = (.*);$", text, re.M).group(1)
+    assert "<" not in line  # nothing in the data can close the script tag
+    data = json.loads(line)
+    assert data["example"]["answer"].startswith("Tomorrow's peak in Texas is expected at 11 PM local time")
+    assert data["dark"] is False and data["accent"] == theme.ACCENTS["dark"]["ERCO"]
+
+
+def test_the_tables_an_answer_used_are_named_once_each_in_plain_words():
+    used = ["gold.fact_forecast_hourly (snapshot)", "gold.fact_forecast_hourly (snapshot)", "metrics.yml"]
+    assert chat.plain_names(used) == ["Forecasts", "Definitions"]
