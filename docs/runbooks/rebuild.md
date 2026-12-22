@@ -84,6 +84,7 @@ copy of `fact_forecast_hourly` first (`CREATE TABLE ... DEEP CLONE`) if you want
 | Date | Which | Result |
 |---|---|---|
 | 2026-12-22 | the checks that change nothing, part 1: `bundle validate` both targets, `bundle plan` both targets, `terraform plan`, a clean-host start of the public app from a local copy of the release | passed; findings below |
+| 2026-12-22 | first public snapshot published; read back with no login by the app's own downloader (all 7 files verified), the app started from a clean clone with no data folder, `scripts/smoke.py` and a dry run of the 15:05 check against the real release | passed; the check raised nothing |
 | 2026-12-22 | the full rebuild, part 2 | **not run**: it needs a go-ahead (it creates a prod deployment) |
 
 Findings from the first run, all fixed or listed above:

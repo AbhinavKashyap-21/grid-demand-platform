@@ -5,7 +5,8 @@
 
 Needs the GitHub CLI, signed in or with GH_TOKEN, with write access to the repository's contents. The files
 are checked against their manifest first and uploaded before it, so a reader that sees a new manifest finds
-the files it names. The release is replaced every day; nobody should link to one of its files.
+the files it names. The release is replaced every day, so nobody should link to one of its files. It is marked
+a pre-release so that GitHub does not show a data file as the repository's latest version.
 """
 
 import argparse
@@ -53,10 +54,10 @@ def main() -> None:
     notes = NOTES.format(built=manifest["built_at"])
     if gh("release", "view", args.tag, "--repo", repo, check=False).returncode != 0:
         gh("release", "create", args.tag, "--repo", repo, "--title", "Daily snapshot", "--notes", notes,
-           "--latest=false")
+           "--prerelease")
         print("created the release")
     else:
-        gh("release", "edit", args.tag, "--repo", repo, "--notes", notes, "--latest=false")
+        gh("release", "edit", args.tag, "--repo", repo, "--notes", notes, "--prerelease")
     gh("release", "upload", args.tag, "--repo", repo, "--clobber", *files)
     gh("release", "upload", args.tag, "--repo", repo, "--clobber", str(args.folder / publish.MANIFEST))
     print(f"published: https://github.com/{repo}/releases/download/{args.tag}/{publish.MANIFEST}")

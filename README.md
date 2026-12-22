@@ -5,9 +5,9 @@ Design: [architecture document](Grid_Demand_Platform_Architecture.pdf).
 
 **Status:** the daily run (extract, ingest, quality gate, forecast), the model, the dashboard and the assistant
 work in dev. The daily schedule is new, so the quality gate has not yet passed seven days in a row. The public demo,
-its daily snapshot, the 15:05 UTC check and the runbooks are built and tested, but nothing is public yet: the first
-snapshot has not been published and there is no host. [What is left](#public-demo-and-operations) is a short list
-of steps that are yours to take. See [phase 0 progress](docs/phase0.md).
+its daily snapshot, the 15:05 UTC check and the runbooks are built and tested. The first snapshot was published on
+22 Dec 2026, so the data is public, but there is no host yet and so no public link.
+[What is left](#public-demo-and-operations) is a short list of steps that are yours to take. See [phase 0 progress](docs/phase0.md).
 
 ## Local checks
 
@@ -224,14 +224,15 @@ The document's test for this phase is "rebuild test passes and the public link w
 
 | | State |
 |---|---|
-| Public link, logged out | **Not shown yet.** No host and no published snapshot. What was run: the app started from a copy of the repository with no data folder, downloaded a snapshot from a local copy of the release and opened logged out; `scripts/smoke.py` is tested against a local server. |
+| Public link, logged out | **Not shown yet: there is no host.** The first snapshot is on the `snapshot` release and downloads with no login: the app's own downloader fetched and checked all seven files from it. On a clean clone with no data folder the app started from that release, showed the Overview and the Ask examples, and `scripts/smoke.py` passed against it. |
 | Rebuild test | **Part run.** The clean-clone tests, `bundle validate`, `bundle plan` and `terraform plan` ran; the full rebuild did not, because it deploys to `grid_prod` or deletes dev. [runbooks/rebuild.md](docs/runbooks/rebuild.md) |
 | Alerts | Built and rehearsed with `--dry-run` against the real GitHub Actions history. Not yet run by the schedule. |
 | Recorded walkthrough | The script is written. The video is yours to record. |
 
-Your steps, in order, are in [docs/public-demo.md](docs/public-demo.md): apply `sp-snapshot` and `sp-llm` with
-Terraform, publish the first snapshot, create the app on the host, set `PUBLIC_APP_URL` and the secrets, record the
-walkthrough.
+Your steps, in order, are in [docs/public-demo.md](docs/public-demo.md): create the app on the host, set
+`PUBLIC_APP_URL`, apply `sp-snapshot` and `sp-llm` with Terraform and set their secrets, record the walkthrough.
+Until `sp-snapshot` exists the snapshot is refreshed by hand (`python scripts/snapshot.py`, then
+`python scripts/publish_snapshot.py`), and the demo shows older data each day.
 
 ### What is not built
 
