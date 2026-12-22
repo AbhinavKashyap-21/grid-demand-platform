@@ -70,3 +70,28 @@ def test_landing_files_round_trip(tmp_path):
     [entry] = write_pages(tmp_path, "s", "d", "run1", "2026-12-21", [{"data": [1, 2]}], lambda p: 2)
     assert entry["path"] == "s/d/ingest_date=2026-12-21/run1_00000.json.gz"
     assert json.loads(gzip.decompress((tmp_path / entry["path"]).read_bytes())) == {"data": [1, 2]}
+
+
+def test_daily_job_is_found_by_name_started_and_awaited():
+    import json
+
+    from grid.extract.start import run_job
+
+    calls = []
+    states = iter(["RUNNING", "TERMINATED"])
+
+    def fake(method, url, headers, data=None):
+        calls.append((method, url))
+        if "oidc" in url:
+            return b'{"access_token": "t"}'
+        if "jobs/list" in url:
+            return json.dumps({"jobs": [{"job_id": 7, "settings": {"name": "[dev me] grid-daily"}},
+                                        {"job_id": 8, "settings": {"name": "grid-train"}}]}).encode()
+        if "run-now" in url:
+            assert json.loads(data)["job_id"] == 7
+            return b'{"run_id": 99}'
+        state = next(states)
+        return json.dumps({"state": {"life_cycle_state": state, "result_state": "SUCCESS"}}).encode()
+
+    assert run_job("grid-daily", "https://h", "id", "secret", call=fake, sleep=lambda s: None) == "SUCCESS"
+    assert sum("runs/get" in url for _, url in calls) == 2

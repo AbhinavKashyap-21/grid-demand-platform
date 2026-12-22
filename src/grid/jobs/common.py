@@ -1,4 +1,4 @@
-"""What the training and forecast jobs share: arguments, seeds and reading gold tables."""
+"""What the jobs share: arguments, seeds, reading gold tables and recording runs in ops."""
 
 import argparse
 import csv
@@ -37,3 +37,27 @@ def read(spark: SparkSession, table: str, columns: list[str], since: str) -> pd.
     frame = spark.read.table(table).select(*columns).where(f"ts_utc >= '{since}'").toPandas()
     frame["ts_utc"] = pd.to_datetime(frame["ts_utc"], utc=True)
     return frame
+
+
+# The operational tables in the architecture document: name -> (columns, comment).
+OPS_TABLES = {
+    "pipeline_run": (
+        "run_id STRING, step STRING, status STRING, started_at TIMESTAMP, finished_at TIMESTAMP, "
+        "rows_in BIGINT, rows_out BIGINT, git_sha STRING",
+        "One row per step of a daily run",
+    ),
+    "dq_result": (
+        "run_id STRING, rule_name STRING, table_name STRING, rows_checked BIGINT, rows_failed BIGINT, "
+        "action_taken STRING",
+        "One row per data quality rule per gate run",
+    ),
+}
+
+
+def append(spark: SparkSession, schema: str, table: str, rows: list[dict]) -> None:
+    """Add `rows` to an ops table, creating it the first time."""
+    columns, comment = OPS_TABLES[table]
+    name = f"{schema}.{table}"
+    spark.sql(f"CREATE TABLE IF NOT EXISTS {name} ({columns}) COMMENT '{comment}'")
+    names = [column.split()[0] for column in columns.split(", ")]
+    spark.createDataFrame([tuple(row[n] for n in names) for row in rows], columns).writeTo(name).append()

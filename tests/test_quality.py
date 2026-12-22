@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from grid.quality import far_from_usual, single_hour_glitch
+from grid.quality import count_drifted, far_from_usual, gate_passed, result, single_hour_glitch
 
 
 def glitches(demand, usual):
@@ -35,3 +35,20 @@ def test_an_hour_with_a_neighbour_missing_is_left_to_the_median_rule():
     assert glitches([100, 150], [100, 100]) == [False, False]
     assert glitches([100, 150, None], [100, 100, 100]) == [False, False, False]
     assert far_from_usual(161, 100) and far_from_usual(49, 100) and not far_from_usual(150, 100)
+
+
+def test_only_blocking_rules_stop_the_gate():
+    warned = [result("value is a number", "silver", 100, 3),
+              result("row count is near the 7-day average", "silver", 3, 1),
+              result("demand is recent enough", "gold.fact_demand_hourly", 5, 0)]
+    assert gate_passed(warned)
+    assert [r["action_taken"] for r in warned] == ["quarantined", "warning", "none"]
+    assert not gate_passed([*warned, result("weather covers every target hour", "gold", 5, 1)])
+    assert not gate_passed([result("one row per key", "silver", 100, 1)])
+
+
+def test_row_count_warns_beyond_a_fifth_of_the_week():
+    week = [480] * 7
+    assert not count_drifted(384, week) and not count_drifted(576, week)
+    assert count_drifted(383, week) and count_drifted(577, week)
+    assert count_drifted(0, week)

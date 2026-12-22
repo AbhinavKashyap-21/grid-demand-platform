@@ -1,0 +1,58 @@
+# Schemas, the landing volume and their grants. These used to be Terraform's; the bundle adopted the
+# existing ones with `databricks bundle deployment bind` (see docs/foundations.md).
+# Catalogs, service principals and the secret scope stay in infra/ (Terraform, applied by hand).
+resources:
+  schemas:
+    bronze:
+      catalog_name: ${var.catalog}
+      name: ${var.schema_prefix}bronze
+      grants:
+        - principal: ${var.extract_sp_id}
+          privileges: [USE_SCHEMA]
+        - principal: ${var.pipeline_sp_id}
+          privileges:
+            [USE_SCHEMA, SELECT, MODIFY, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, CREATE_MODEL,
+             CREATE_FUNCTION]
+    silver:
+      catalog_name: ${var.catalog}
+      name: ${var.schema_prefix}silver
+      grants:
+        - principal: ${var.pipeline_sp_id}
+          privileges:
+            [USE_SCHEMA, SELECT, MODIFY, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, CREATE_MODEL,
+             CREATE_FUNCTION]
+    gold:
+      catalog_name: ${var.catalog}
+      name: ${var.schema_prefix}gold
+      grants:
+        - principal: ${var.pipeline_sp_id}
+          privileges:
+            [USE_SCHEMA, SELECT, MODIFY, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, CREATE_MODEL,
+             CREATE_FUNCTION]
+    ml:
+      catalog_name: ${var.catalog}
+      name: ${var.schema_prefix}ml
+      grants:
+        - principal: ${var.pipeline_sp_id}
+          privileges:
+            [USE_SCHEMA, SELECT, MODIFY, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, CREATE_MODEL,
+             CREATE_FUNCTION]
+    ops:
+      catalog_name: ${var.catalog}
+      name: ${var.schema_prefix}ops
+      grants:
+        - principal: ${var.pipeline_sp_id}
+          privileges:
+            [USE_SCHEMA, SELECT, MODIFY, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, CREATE_MODEL,
+             CREATE_FUNCTION]
+  volumes:
+    landing:
+      catalog_name: ${var.catalog}
+      schema_name: ${resources.schemas.bronze.name}
+      name: landing
+      volume_type: MANAGED
+      grants:
+        - principal: ${var.extract_sp_id}
+          privileges: [READ_VOLUME, WRITE_VOLUME]
+        - principal: ${var.pipeline_sp_id}
+          privileges: [READ_VOLUME]

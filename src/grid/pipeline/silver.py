@@ -1,8 +1,15 @@
 """Silver: typed values, UTC hour-beginning, latest revision per key, bad rows set aside."""
 
+import sys
+
 from pyspark import pipelines as dp
 from pyspark.sql import Window
 from pyspark.sql import functions as F
+
+sys.path.append(spark.conf.get("grid.source_path"))
+
+from grid.extract.eia import REGIONS  # noqa: E402
+from grid.quality import METRICS  # noqa: E402
 
 CATALOG = spark.conf.get("grid.catalog")
 PREFIX = spark.conf.get("grid.schema_prefix", "")
@@ -26,11 +33,27 @@ def region_typed():
     )
     reason = (
         F.when(F.expr("region_code IS NULL OR ts_utc IS NULL OR metric IS NULL"), "missing key")
+        .when(~F.col("region_code").isin(*REGIONS), "unknown region")
+        .when(~F.col("metric").isin(*METRICS), "unknown metric")
         .when(F.col("value_mwh").isNull(), "value is not a number")
         .when(F.expr("metric = 'D' AND value_mwh <= 0"), "demand is not above zero")
     )
     # Deduplicate first, so a later correction of a bad value wins over the bad value.
     return latest(typed, ["region_code", "ts_utc", "metric"]).withColumn("reason", reason)
+
+
+def generation_typed():
+    typed = spark.read.table(f"{BRONZE}.eia_fuel_raw").select(
+        F.col("respondent").alias("region_code"), EIA_TS.alias("ts_utc"),
+        F.col("fueltype").alias("fuel_code"),
+        F.expr("try_cast(value AS DOUBLE)").alias("generation_mwh"), "_run_id", "_ingested_at",
+    )
+    reason = (
+        F.when(F.expr("region_code IS NULL OR ts_utc IS NULL OR fuel_code IS NULL"), "missing key")
+        .when(~F.col("region_code").isin(*REGIONS), "unknown region")
+        .when(F.col("generation_mwh").isNull(), "fuel value is not a number")
+    )
+    return latest(typed, ["region_code", "ts_utc", "fuel_code"]).withColumn("reason", reason)
 
 
 @dp.materialized_view(name=f"{SILVER}.region_metric_hourly")
@@ -40,18 +63,16 @@ def region_metric_hourly():
 
 @dp.materialized_view(name=f"{SILVER}.quarantine")
 def quarantine():
-    return region_typed().where("reason IS NOT NULL")
+    fuel = generation_typed().where("reason IS NOT NULL").select(
+        "region_code", "ts_utc", F.concat(F.lit("fuel "), F.col("fuel_code")).alias("metric"),
+        F.col("generation_mwh").alias("value_mwh"), "_run_id", "_ingested_at", "reason",
+    )
+    return region_typed().where("reason IS NOT NULL").unionByName(fuel)
 
 
 @dp.materialized_view(name=f"{SILVER}.generation_hourly")
 def generation_hourly():
-    typed = spark.read.table(f"{BRONZE}.eia_fuel_raw").select(
-        F.col("respondent").alias("region_code"), EIA_TS.alias("ts_utc"),
-        F.col("fueltype").alias("fuel_code"),
-        F.expr("try_cast(value AS DOUBLE)").alias("generation_mwh"), "_run_id", "_ingested_at",
-    )
-    valid = typed.where("region_code IS NOT NULL AND ts_utc IS NOT NULL AND fuel_code IS NOT NULL")
-    return latest(valid, ["region_code", "ts_utc", "fuel_code"]).where("generation_mwh IS NOT NULL")
+    return generation_typed().where("reason IS NULL").drop("reason")
 
 
 @dp.materialized_view(name=f"{SILVER}.weather_point_hourly")
@@ -70,3 +91,17 @@ def weather_point_hourly():
         "_run_id", "_ingested_at",
     )
     return latest(typed.where("ts_utc IS NOT NULL"), ["point_id", "ts_utc"])
+
+
+def one_row_per_key(table: str, keys: list[str]):
+    """Fail the update if a silver table ever holds two rows for one key."""
+
+    @dp.materialized_view(name=f"{table}_keys", private=True)
+    @dp.expect_or_fail("one_row_per_key", "copies = 1")
+    def counted():
+        return spark.read.table(f"{SILVER}.{table}").groupBy(*keys).agg(F.count("*").alias("copies"))
+
+
+one_row_per_key("region_metric_hourly", ["region_code", "ts_utc", "metric"])
+one_row_per_key("generation_hourly", ["region_code", "ts_utc", "fuel_code"])
+one_row_per_key("weather_point_hourly", ["point_id", "ts_utc"])

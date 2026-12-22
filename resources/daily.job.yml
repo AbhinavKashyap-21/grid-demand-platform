@@ -1,0 +1,54 @@
+# The daily run in the architecture document. GitHub Actions starts it after uploading new files
+# (.github/workflows/daily.yml), so it has no schedule of its own. Scoring past forecasts happens in the
+# pipeline update. Publishing a snapshot and restarting the app wait until the app is deployed.
+resources:
+  jobs:
+    daily:
+      name: grid-daily
+      max_concurrent_runs: 1
+      tasks:
+        - task_key: ingest
+          max_retries: 1
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.ingest.id}
+        - task_key: gate
+          depends_on:
+            - task_key: ingest
+          run_if: ALL_DONE
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/grid/jobs/gate.py
+            parameters:
+              - --root
+              - ${workspace.file_path}
+              - --catalog
+              - ${var.catalog}
+              - --schema-prefix=${var.schema_prefix}
+              - --run-id
+              - "{{job.run_id}}"
+              - --git-sha=${bundle.git.commit}
+              - --ingest-state={{tasks.ingest.result_state}}
+        - task_key: forecast
+          depends_on:
+            - task_key: gate
+          run_if: ALL_DONE
+          environment_key: ml
+          spark_python_task:
+            python_file: ../src/grid/jobs/forecast.py
+            parameters:
+              - --root
+              - ${workspace.file_path}
+              - --catalog
+              - ${var.catalog}
+              - --schema-prefix=${var.schema_prefix}
+              - --run-id
+              - "{{job.run_id}}"
+              - --git-sha=${bundle.git.commit}
+      environments:
+        - environment_key: ml
+          spec:
+            environment_version: "3"
+            dependencies: ["mlflow>=3.1,<4", "scikit-learn==1.9.0"]
+      permissions:
+        - level: CAN_MANAGE_RUN
+          service_principal_name: ${var.extract_sp_id}

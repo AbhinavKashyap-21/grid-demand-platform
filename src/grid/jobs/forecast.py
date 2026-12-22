@@ -11,7 +11,7 @@ import mlflow
 import pandas as pd
 
 from grid.features.build import WEATHER
-from grid.jobs.common import arguments, calendar, read, seed, session
+from grid.jobs.common import append, arguments, calendar, read, seed, session
 from grid.models.forecast import HISTORY_DAYS, forecast_day
 
 TABLE = """CREATE TABLE IF NOT EXISTS {table} (
@@ -34,8 +34,11 @@ CLUSTER BY (region_code, ts_utc)"""
 def main() -> None:
     parser = arguments(__doc__)
     parser.add_argument("--day", help="local day to forecast, YYYY-MM-DD; default is tomorrow")
+    parser.add_argument("--run-id", default="", help="record the run in ops.pipeline_run under this id")
+    parser.add_argument("--git-sha", default="")
     args = parser.parse_args()
     spark = session()
+    started = datetime.now(UTC)
     day = date.fromisoformat(args.day) if args.day else datetime.now(UTC).date() + timedelta(days=1)
     gold = f"{args.catalog}.{args.schema_prefix}gold"
     name = f"{args.catalog}.{args.schema_prefix}ml.demand_forecast"
@@ -77,6 +80,12 @@ def main() -> None:
         USING (SELECT region_code, ts_utc, max(issued_at) AS newest FROM {table} GROUP BY ALL) n
         ON t.region_code = n.region_code AND t.ts_utc = n.ts_utc
         WHEN MATCHED THEN UPDATE SET is_latest = t.issued_at = n.newest""")
+    if args.run_id:
+        append(spark, f"{args.catalog}.{args.schema_prefix}ops", "pipeline_run", [{
+            "run_id": args.run_id, "step": "forecast", "status": "fallback" if failed else "published",
+            "started_at": started, "finished_at": datetime.now(UTC), "rows_in": len(history),
+            "rows_out": len(rows), "git_sha": args.git_sha,
+        }])
     print(f"wrote {len(rows)} hours for {day} with model version {version}")
 
 

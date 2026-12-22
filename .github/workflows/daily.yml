@@ -1,0 +1,29 @@
+# The 13:10 UTC step of the daily run: pull the last 14 days from EIA and Open-Meteo, upload the files,
+# then start the Databricks job (pipeline, quality gate, forecast) and wait for it.
+# GitHub may start it late; the document leaves about 50 minutes of slack before the 15:00 deadline.
+name: daily
+on:
+  schedule:
+    - cron: "10 13 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: databricks-pipeline
+jobs:
+  extract-and-run:
+    runs-on: ubuntu-latest
+    environment: dev
+    timeout-minutes: 90
+    env:
+      PYTHONPATH: src
+      EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_CLIENT_ID: ${{ secrets.EXTRACT_CLIENT_ID }}
+      DATABRICKS_CLIENT_SECRET: ${{ secrets.EXTRACT_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: python -m grid.extract --upload /Volumes/grid_dev/bronze/landing
+      - run: python -m grid.extract.start grid-daily

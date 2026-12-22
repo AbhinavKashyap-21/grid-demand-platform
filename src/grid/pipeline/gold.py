@@ -10,7 +10,7 @@ from pyspark.sql.utils import AnalysisException
 
 sys.path.append(spark.conf.get("grid.source_path"))
 
-from grid.quality import far_from_usual, single_hour_glitch  # noqa: E402
+from grid.quality import DAY_LENGTH_SQL, far_from_usual, single_hour_glitch  # noqa: E402
 
 CATALOG = spark.conf.get("grid.catalog")
 PREFIX = spark.conf.get("grid.schema_prefix", "")
@@ -181,11 +181,22 @@ def model_forecast():
 
 @dp.materialized_view(
     name=f"{GOLD}.fact_accuracy_daily",
-    comment="Daily forecast accuracy per region and source; model rows exist only for days it forecast ahead",
+    comment="Daily accuracy per region and source, for days with all their hours. Model rows need a forecast "
+            "made ahead",
 )
 def fact_accuracy_daily():
     demand = spark.read.table(f"{GOLD}.fact_demand_hourly")
+    # A day with hours missing (today included) is not scored.
+    complete = (
+        demand.where("demand_mwh IS NOT NULL")
+        .groupBy("region_code", "local_date")
+        .agg(F.count("*").alias("present"))
+        .join(seed("regions").select("region_code", "timezone"), "region_code")
+        .where(f"present = {DAY_LENGTH_SQL}")
+        .select("region_code", "local_date")
+    )
     rows = demand.where("quality_flag = 'ok' AND demand_mwh IS NOT NULL")
+    rows = rows.join(complete, ["region_code", "local_date"], "left_semi")
     # Both lags are already published when the forecast is made at 13:00 UTC the day before.
     for name, hours in [("naive_48h", 48), ("naive_168h", 168)]:
         past = demand.where("quality_flag = 'ok'").select(
