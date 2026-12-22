@@ -18,9 +18,10 @@ class Script:
     name = "script"
 
     def __init__(self, *replies):
-        self.replies, self.seen = list(replies), []
+        self.replies, self.seen, self.timeouts = list(replies), [], []
 
-    def complete(self, messages, tools):
+    def complete(self, messages, tools, timeout=None):
+        self.timeouts.append(timeout)
         self.seen.append(json.loads(json.dumps(messages)))
         return self.replies.pop(0) if self.replies else ModelReply(text="done")
 
@@ -138,11 +139,50 @@ def test_a_failing_model_gives_a_plain_message_not_an_exception():
     class Broken:
         name = "broken"
 
-        def complete(self, messages, tools):
+        def complete(self, messages, tools, timeout=None):
             raise RuntimeError("secret internal detail")
 
     r = assistant(Broken()).ask("hi")
     assert "went wrong" in r.text and "secret" not in r.text
+
+
+def test_each_model_call_is_given_only_the_time_that_is_left():
+    now = [0.0]
+
+    class Slow(Script):
+        def complete(self, messages, tools, timeout=None):
+            reply = super().complete(messages, tools, timeout)
+            now[0] += 12.0  # each model turn takes twelve seconds
+            return reply
+
+    model = Slow(ModelReply(tool_calls=[call("query_metrics", PEAK)]), ModelReply(text="1,020"))
+    a = assistant(model, clock=lambda: now[0])
+    a.ask("What was peak demand in Texas on 10 December?")
+    assert model.timeouts == [30.0, 18.0]
+
+
+def test_a_model_that_does_not_answer_in_time_gives_a_polite_message():
+    class Silent:
+        name = "silent"
+
+        def complete(self, messages, tools, timeout=None):
+            raise TimeoutError("The model did not answer in time.")
+
+    r = assistant(Silent()).ask("What was peak demand in Texas on 10 December?")
+    assert "took too long" in r.text and not r.refused and not r.results
+
+
+def test_a_question_that_runs_past_the_limit_stops_before_another_model_call():
+    now = [0.0]
+
+    class Late(Script):
+        def complete(self, messages, tools, timeout=None):
+            now[0] += 40.0
+            return super().complete(messages, tools, timeout)
+
+    model = Late(ModelReply(tool_calls=[call("query_metrics", PEAK)]), ModelReply(text="1,020"))
+    r = assistant(model, clock=lambda: now[0]).ask("What was peak demand in Texas on 10 December?")
+    assert "took too long" in r.text and len(model.timeouts) == 1
 
 
 def test_trace_log_writes_json_lines_without_rows(tmp_path):
@@ -188,15 +228,74 @@ def test_chat_model_reads_tool_calls_list_content_and_retries():
     )
 
 
+def test_chat_model_stops_when_the_time_is_spent_and_does_not_retry():
+    seen = []
+
+    def post(path, body, timeout=None):
+        seen.append(timeout)
+        raise TimeoutError("slow")
+
+    model = DatabricksChat("e", post=post, sleep=lambda s: None)
+    with pytest.raises(TimeoutError):
+        model.complete([{"role": "user", "content": "q"}], [], timeout=20)
+    assert len(seen) == 1 and 0 < seen[0] <= 20
+
+
+def test_chat_model_does_not_wait_out_a_retry_that_would_pass_the_limit():
+    waits, seen = [], []
+
+    def post(path, body, timeout=None):
+        seen.append(timeout)
+        raise RuntimeError("busy")
+
+    model = DatabricksChat("e", post=post, sleep=waits.append)
+    with pytest.raises(RuntimeError):
+        model.complete([{"role": "user", "content": "q"}], [], timeout=1.5)  # the first wait is 2 s
+    assert waits == [] and len(seen) == 1
+
+
 def test_the_endpoint_name_comes_from_configuration(monkeypatch):
     monkeypatch.setenv("GRID_LLM_ENDPOINT", "databricks-llama-4-maverick")
     assert DatabricksChat(post=lambda p, b: {}).name == "databricks-llama-4-maverick"
 
 
-@pytest.mark.parametrize("n", [1])
-def test_rate_limit_resets_each_minute(n):
+def test_rate_limit_resets_each_minute():
     now = [0.0]
     limit = RateLimit(per_minute=1, clock=lambda: now[0])
-    assert limit.allow("u") and not limit.allow("u")
+    assert limit.allow("u") and limit.check("u") == "minute"
     now[0] = 61
     assert limit.allow("u")
+
+
+def test_each_visitor_has_a_daily_cap_that_does_not_touch_others():
+    now = [1000.0]
+    limit = RateLimit(per_minute=100, per_day=3, clock=lambda: now[0])
+    assert [limit.check("a") for _ in range(4)] == [None, None, None, "day"]
+    assert limit.check("b") is None
+    now[0] += 86400  # the next day
+    assert limit.check("a") is None
+
+
+def test_everyone_together_has_a_daily_cap_whoever_asks():
+    now = [1000.0]
+    limit = RateLimit(per_minute=100, per_day=100, all_per_day=3, clock=lambda: now[0])
+    assert [limit.check(f"visitor-{n}") for n in range(5)] == [None, None, None, "all", "all"]
+    now[0] += 86400
+    assert limit.check("visitor-9") is None
+
+
+def test_a_refused_question_does_not_use_up_the_allowance():
+    limit = RateLimit(per_minute=1, all_per_day=2)
+    assert limit.check("u") is None and limit.check("u") == "minute" and limit.check("u") == "minute"
+    assert limit.check("v") is None  # only the one counted question and this one used the app's allowance
+
+
+def test_the_polite_message_says_which_limit_was_reached():
+    for limit, words in (
+        (RateLimit(per_minute=0), "too quickly"),
+        (RateLimit(per_day=0), "today's limit"),
+        (RateLimit(all_per_day=0), "limit for today"),
+    ):
+        model = Script()
+        r = assistant(model, limit=limit).ask("What was peak demand in Texas on 10 December?")
+        assert r.refused and words in r.text and not model.seen
