@@ -19,12 +19,16 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from grid.ops import watchdog  # noqa: E402
 
+# Streamlit Community Cloud sends a visitor round a cookie hand-shake first.
+# A browser keeps the cookie, so this does too.
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+
 
 def get(url: str) -> tuple[int, str, str]:
     """Status, the start of the body and the address that finally answered, after any redirects."""
     request = urllib.request.Request(url, headers={"User-Agent": "grid-demand-smoke"})
     try:
-        with urllib.request.urlopen(request, timeout=30) as reply:
+        with OPENER.open(request, timeout=30) as reply:
             return reply.status, reply.read(4096).decode("utf-8", "replace"), reply.geturl()
     except urllib.error.HTTPError as error:
         return error.code, "", error.geturl()

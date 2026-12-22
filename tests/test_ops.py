@@ -266,6 +266,12 @@ def answer(**by_path):
     return get
 
 
+def test_a_host_that_answers_the_health_path_with_its_own_page_still_counts_as_answering():
+    page = "<!doctype html>\n<html lang=\"en\">"
+    both = {"/_stcore/health": (200, page), "/": (200, page)}
+    assert watchdog.check_app("https://demo.example.app", answer(**both)) == []
+
+
 def test_a_healthy_public_app_is_fine():
     get = answer(**{"/_stcore/health": (200, "ok"), "/": (200, "<html>")})
     assert watchdog.check_app("https://demo.example.app/", get) == []

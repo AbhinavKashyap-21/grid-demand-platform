@@ -289,12 +289,21 @@ def check_accuracy(accuracy: pd.DataFrame, reference: dict[str, float], now: dat
 # ---- the public app ----
 
 
+def healthy(code: int, body: str) -> bool:
+    """Streamlit answers "ok". Streamlit Community Cloud's proxy answers the health path with its own page
+    instead, so a page counts too: the address is open and answering, though nothing can be seen inside the
+    app from here."""
+    text = body.strip()
+    page = text[:15].lower().startswith(("<!doctype html", "<html"))
+    return code == 200 and (text == "ok" or page)
+
+
 def check_app(url: str, get: Callable[[str], tuple[int, str]]) -> list[Finding]:
     """Does the public address answer, with no login, and say it is healthy?"""
     base = url.rstrip("/")
     problems = []
     for path, test in (
-        ("/_stcore/health", lambda code, body: code == 200 and body.strip() == "ok"),
+        ("/_stcore/health", healthy),
         ("/", lambda code, body: code == 200),
     ):
         try:

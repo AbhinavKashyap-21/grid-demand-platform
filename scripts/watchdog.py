@@ -50,10 +50,14 @@ def read_snapshot(folder: Path) -> tuple[dict | None, dict[str, pd.DataFrame], s
         return None, {}, f"a table could not be read: {error}"
 
 
+# A browser keeps the cookie a host sets, so this does too.
+OPENER = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+
+
 def fetch(url: str) -> tuple[int, str]:
     request = urllib.request.Request(url, headers={"User-Agent": "grid-demand-watchdog"})
     try:
-        with urllib.request.urlopen(request, timeout=30) as reply:  # no cookies, no login: a stranger's view
+        with OPENER.open(request, timeout=30) as reply:  # no login: a stranger's view
             return reply.status, reply.read(4096).decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
         return error.code, ""
