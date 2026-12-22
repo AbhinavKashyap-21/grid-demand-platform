@@ -1,0 +1,86 @@
+# Every number the assistant can quote is defined here once. The tools compile these into SQL and the
+# get_definition tool reads the same words, so a definition cannot drift from the calculation.
+#
+# table:    which snapshot table the metric reads
+# expr:     the SQL aggregate (a {fuels} placeholder becomes the chosen fuel codes)
+# group_by: the breakdowns that make sense for this table
+metrics:
+  demand_total_mwh:
+    label: Total demand
+    unit: MWh
+    table: demand
+    expr: sum(total_mwh)
+    definition: Electricity used, summed over the hours in the period. Hours with a data-quality flag are left out.
+  demand_avg_mwh:
+    label: Average hourly demand
+    unit: MWh
+    table: demand
+    expr: sum(total_mwh) / sum(hours)
+    definition: Total demand divided by the number of hours with good data. Because an hour is an hour, MWh per hour is the same as MW.
+  demand_peak_mwh:
+    label: Peak demand
+    unit: MWh
+    table: demand
+    expr: max(peak_mwh)
+    definition: The highest single-hour demand in the period.
+  demand_min_mwh:
+    label: Lowest hourly demand
+    unit: MWh
+    table: demand
+    expr: min(min_mwh)
+    definition: The lowest single-hour demand in the period.
+  generation_mwh:
+    label: Generation
+    unit: MWh
+    table: generation
+    expr: sum(mwh)
+    definition: Electricity produced, summed over the period. Data is monthly, so periods are whole months. Use fuels to pick sources.
+  fuel_share_pct:
+    label: Share of generation
+    unit: "%"
+    table: generation
+    expr: 100 * sum(mwh) FILTER (WHERE fuel_code IN ({fuels})) / sum(mwh)
+    needs_fuels: true
+    definition: The chosen fuels' generation as a percentage of all generation in the same group and period.
+  renewable_share_pct:
+    label: Renewable share of generation
+    unit: "%"
+    table: generation
+    expr: 100 * sum(mwh) FILTER (WHERE is_renewable) / sum(mwh)
+    definition: Solar, wind, hydro and geothermal generation as a percentage of all generation.
+  forecast_wape_pct:
+    label: Forecast error (WAPE)
+    unit: "%"
+    table: accuracy
+    expr: 100 * sum(abs_error_mwh) / sum(actual_mwh)
+    definition: Total absolute forecast error divided by total actual demand, as a percentage. Lower is better. Scored per source.
+
+tables:
+  demand:
+    date_column: local_date
+    group_by: [region, year, month, day]
+  generation:
+    date_column: month
+    group_by: [region, year, month, fuel]
+    monthly: true
+  accuracy:
+    date_column: local_date
+    group_by: [region, year, month, day, source]
+
+dimensions:
+  region: region_code
+  fuel: fuel_code
+  source: source
+  year: "year({date})"
+  month: "date_trunc('month', {date})"
+  day: "{date}"
+
+glossary:
+  p10_p50_p90: P50 is the middle forecast, P10 and P90 bracket the range. About 80 of 100 days should land between P10 and P90.
+  local_date: The calendar day in the region's own time zone. Days that change the clock have 23 or 25 hours.
+  quality_flag: A check on each hourly demand value. Only hours flagged ok are used in the demand metrics.
+  naive_baseline: A forecast that repeats demand from the same hour two days or one week before. The model must beat the better one.
+  operator_forecast: The day-ahead demand forecast published by the grid operator itself.
+  fallback: When the model cannot run safely, the forecast repeats the same hour a week earlier and says so.
+  renewable: Solar, wind, hydro and geothermal.
+  driver: A group of inputs, such as temperature or calendar, that moved the model's forecast. Not a proven cause.
