@@ -16,7 +16,7 @@
 [data-testid^="stChatMessageAvatar"] span, [data-testid^="stChatMessageAvatar"] svg { color: var(--accent); fill: var(--accent); }
 [data-testid="stChatMessage"] [data-testid="stExpander"] { margin-top: var(--s2); }
 [data-testid="stChatMessage"] [data-testid="stCode"] pre, [data-testid="stChatMessage"] code { background: var(--page); color: var(--ink); font-size: var(--t2); }
-[data-testid="stStatusWidget"], [data-testid="stStatus"] details { background: transparent; border-color: var(--rule); border-radius: var(--r2); }
+[data-testid="stStatus"] details { background: transparent; border-color: var(--rule); border-radius: var(--r2); }
 [data-testid="stStatus"] summary, [data-testid="stStatus"] summary p, [data-testid="stStatus"] summary span { color: var(--muted); font-size: var(--t2); }
 
 /* The question box stays at the bottom, in the page's own colours. */
