@@ -141,7 +141,7 @@ def test_an_unavailable_assistant_never_shows_an_error_or_a_secret(monkeypatch, 
         raise RuntimeError("Traceback: token dapi-SECRET-123 at https://example.internal/api")
 
     monkeypatch.setattr(chat, "make_assistant", broken)
-    ask(at, "What was peak demand in PJM yesterday?")
+    ask(at, "What was peak demand in Ohio last July?")  # an example would be answered from its recording
     text = everything(at)
     assert not at.exception and not at.error
     assert "not available right now" in text

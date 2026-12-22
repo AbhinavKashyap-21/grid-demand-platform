@@ -94,8 +94,13 @@ def http_post(path: str, body: dict, timeout: float | None = None) -> dict:
     return json.loads(_request("POST", host + path, headers, json.dumps(body).encode(), timeout))
 
 
+def service_identity() -> bool:
+    """Whether the LLM service identity is set up: the one credential a public host is given."""
+    return all(os.environ.get(name) for name in ("LLM_CLIENT_ID", "LLM_CLIENT_SECRET", "DATABRICKS_HOST"))
+
+
 def default_post() -> Callable[[str, dict], dict]:
-    return http_post if os.environ.get("LLM_CLIENT_ID") and os.environ.get("LLM_CLIENT_SECRET") else cli_post
+    return http_post if service_identity() else cli_post
 
 
 class DatabricksChat:
