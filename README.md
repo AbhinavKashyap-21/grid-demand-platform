@@ -87,7 +87,8 @@ Motion is off when the system asks for reduced motion.
 The intro reads its curves, hours, sunlight and wording from the Overview itself, and the page it ends on is
 the same, pixel for pixel, as one opened without it. It plays once per browser session. **Skip**, Esc, Enter,
 Space, a click or a tap ends it at once. `?intro=1` plays it again and `?intro=0` turns it off. With reduced
-motion there is no sequence: the Overview fades in over 200 ms.
+motion there is no sequence: the Overview fades in over 200 ms. The Ask page has its own, different opening: see
+[The Ask opening](#the-ask-opening).
 
 ## Assistant
 
@@ -116,6 +117,40 @@ page shows no raw error. In development the model is called through the Databric
 
     python scripts/snapshot.py
     streamlit run app/streamlit_app.py       # then open the Ask page
+
+### The Ask opening
+
+The first time a browser session opens Ask, the page shows a worked example before anyone types: the first example
+question types itself, tomorrow's Texas forecast draws (the likely range as a band, the middle line, the peak
+marked), the peak figure counts up, the answer appears word by word and a tick reads "Every number checked against
+the data" beside the source it came from. Then the question travels into the first example button and the page comes
+in under it. It lasts 3.35 seconds.
+
+| What moves | Time |
+|---|---|
+| The question types itself, with a caret | 0.25 to 1.25 s |
+| Tomorrow's forecast draws from midnight; the peak is marked | 1.1 to 1.85 s |
+| The peak figure counts up | 1.65 to 2.35 s |
+| The answer sentence appears word by word | 1.9 to 2.6 s |
+| The tick draws, the source chip appears | 2.15 to 2.6 s |
+| The question travels to the first example, the stage clears, the title and examples rise | 2.65 to 3.35 s |
+
+- **Nothing in it is made up.** `grid.agent.sample.sample_answer` asks the assistant's own `get_forecast` tool for
+  tomorrow, so the numbers are the ones the Overview and Forecast pages show. No model is called and no text is
+  stored. The sentence goes through the assistant's number checker, and the tick and the source chip appear only if
+  it passes.
+- **No real forecast, no opening.** If tomorrow has no model forecast (a fallback forecast, fewer than 12 hours, or
+  any error reading the data) the page just opens.
+- **Once per browser session.** Skip, Esc, Enter, Space, a click or a tap ends it at once. `?intro=1` plays it
+  again and `?intro=0` turns it off. With reduced motion there is none. While it plays, other keys do not reach
+  the page underneath, but the browser's own shortcuts (reload, developer tools, Tab) still work. Resizing the
+  window's width ends it.
+- **The page it ends on is the one that would have opened without it:** it draws over the page and takes no room
+  in it. The Overview's intro and this one keep separate notes, so each plays once.
+- **Limits.** Checked in Chrome (the Claude browser pane) at desktop and phone width, light and dark; not in
+  Safari or Firefox. On a phone the question runs to two lines, so it fades out instead of travelling to the
+  example. On a small screen Streamlit opens Ask already scrolled to the bottom, so the title can sit above the
+  first screen; that was so before the opening and `?intro=0` does not change it.
 
 ### How well it works
 
