@@ -135,7 +135,7 @@ def pick_region() -> str:
 
 def stylesheet() -> None:
     css = theme.css_variables(mode()) + "".join(
-        (WEB / name).read_text(encoding="utf-8") for name in ("bits.css", "app.css"))
+        (WEB / name).read_text(encoding="utf-8") for name in ("bits.css", "app.css", "chat.css"))
     st.html(f"<style>{css}</style>")
 
 

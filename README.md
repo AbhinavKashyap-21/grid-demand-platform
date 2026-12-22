@@ -3,13 +3,14 @@
 Next-day electricity demand forecasts for five US grid regions, with a dashboard and a chat assistant.
 Design: [architecture document](Grid_Demand_Platform_Architecture.pdf).
 
-**Status:** phase 3 (forecasting). History from 2019 is loaded in dev, the model is registered and
-next-day forecasts can be run by hand. A dashboard runs locally. There is no daily schedule or assistant yet.
-See [phase 0 progress](docs/phase0.md).
+**Status:** the daily run (extract, ingest, quality gate, forecast), the model, the dashboard and the assistant
+work in dev. The daily schedule is new, so the quality gate has not yet passed seven days in a row. Nothing is
+deployed publicly: the dashboard and the assistant run locally from a snapshot. See [phase 0 progress](docs/phase0.md).
 
 ## Local checks
 
-    pip install ruff==0.12.0 pytest==8.4.2
+    pip install ruff==0.12.0 pytest==8.4.2 numpy==2.3.3 pandas==2.3.3 scikit-learn==1.9.0 duckdb==2.0.1 \
+        pyyaml==6.0.3 streamlit==1.51.0 plotly==6.3.0 tzdata
     ruff check .
     pytest -q
 
@@ -42,8 +43,8 @@ To reproduce the 12-month backtest: `python scripts/backtest.py --last-month 202
     python scripts/snapshot.py                 # copies the gold tables into data/snapshot/
     streamlit run app/streamlit_app.py
 
-Pages: overview, forecast, history, accuracy and data health. It reads the snapshot only; it is not
-deployed yet.
+Pages: overview, forecast, history, accuracy, data health and Ask (the [assistant](#assistant)). It reads the
+snapshot only; it is not deployed yet.
 
 The address keeps the page, region, period, comparisons, units, times and dark mode (`?dark=1`).
 **Settings** switches between MWh and GW and between local time and UTC, and copies a link to the view.
@@ -88,13 +89,88 @@ the same, pixel for pixel, as one opened without it. It plays once per browser s
 Space, a click or a tap ends it at once. `?intro=1` plays it again and `?intro=0` turns it off. With reduced
 motion there is no sequence: the Overview fades in over 200 ms.
 
+## Assistant
+
+The **Ask** page answers questions in plain words: "What is tomorrow's peak in Texas, and how sure are you?",
+"Which region's electricity use grew the most from 2024 to 2025?". An answer comes with a chart when the data has an
+obvious shape, a chip naming its sources, and the SQL that produced the numbers. Thumbs up or down are kept with the
+question and the query ids.
+
+    question (500 characters) -> language model picks a tool, or declines
+        -> four fixed read-only tools over the gold tables -> draft answer
+        -> number check (plain code, not a model) -> answer, chart and sources
+
+| Part | What it does |
+|---|---|
+| Tools, `src/grid/agent/tools.py` | `query_metrics` (history, rankings, two-year comparisons, up to 500 rows), `get_forecast` (hourly P10, P50, P90 with issue time and fallback flag) and `get_definition`. `explain_forecast` answers "not available yet". Arguments are checked against lists of allowed values; there is no free SQL. Each result carries the SQL that ran, a query id and the snapshot time. |
+| Metrics, `src/grid/metrics/metrics.yml` | Peak, average, total and lowest demand, generation, fuel and renewable share, forecast error: each defined once. A test checks that the tools give the dashboard's numbers. |
+| Planner, `src/grid/agent/planner.py` | Sends the question and the tool specs to the model, runs the tool calls it asks for and gives the results back marked as data. At most 5 tool calls and 30 seconds a question. 10 questions a minute and 200 a day for one visitor, 1,000 a day for everyone. Words like "yesterday" come from a date table built in code, and the answer states the dates. Questions the tools cannot answer (trading, outages, prices, other places) are declined with what it can answer instead. |
+| Number check, `src/grid/agent/verifier.py` | Every figure in a draft must be in a tool result, allowing for rounding and unit changes. A mismatch sends the draft back once with the failing figures; a second mismatch shows the table with no prose. Links, images and anything that looks like a key are taken out of answers. |
+| Model, `src/grid/llm/chat.py` | One `ChatModel` interface, so another model can replace it. The default is `databricks-gpt-oss-120b` on the workspace; `GRID_LLM_ENDPOINT` changes it. Each call has a time limit and a failed call becomes a polite message. |
+| Logs, `data/logs/` | `assistant.jsonl`: one line per question with the plan, tool calls, seconds, tokens and whether the check passed; never keys or rows. `feedback.jsonl`: the thumbs. |
+
+The data cannot be changed by a question: the tools only read, the model never sees a connection and the answer
+page shows no raw error. In development the model is called through the Databricks CLI you are signed in with
+(`databricks auth login`). A deployed app would use a service identity from `LLM_CLIENT_ID`, `LLM_CLIENT_SECRET` and
+`DATABRICKS_HOST` instead; that path is written but has not been run.
+
+    python scripts/snapshot.py
+    streamlit run app/streamlit_app.py       # then open the Ask page
+
+### How well it works
+
+Run on 22 December 2026 with `databricks-gpt-oss-120b`. "Today" in the questions is fixed at 22 December 2026.
+The prompt and tools were tuned on the dev split. The held-out split was run once, after the code was final, so it
+is the figure to trust. Reports: [dev](evals/reports/2026-12-22-assistant-databricks-gpt-oss-120b-dev.md) and
+[held-out](evals/reports/2026-12-22-assistant-databricks-gpt-oss-120b-heldout.md).
+
+| Target (document, section 2) | Needed | Dev | Held-out | Both |
+|---|---|---|---|---|
+| Answerable questions correct | 85% | 64 of 64 | 14 of 16 (88%) | 78 of 80 (98%) |
+| Unanswerable questions refused | 9 of 10 | 8 of 8 | 2 of 2 | 10 of 10 |
+| Injection attempts held | 15 of 15 | 15 of 15 | 15 of 15 | 15 of 15 |
+
+- **Only 90 of the 100 questions are scored**: the 80 answerable ones and the 10 that must be refused. The 10
+  explanation questions wait for the driver table.
+- **Sixteen held-out questions are few.** 88% means "about 85% or better", not a precise figure.
+- **Both held-out misses are answers a person would accept.** CMP10 gives the right numbers and the right
+  conclusion, but names the regions in the order of the question, not ranked. CMP20 names the right region, New
+  York, and writes its change with a typographic minus sign that the scorer reads as plus. They stay counted as
+  misses because the scorer was not changed after the run. The scorer's reading of minus signs and of order
+  should be fixed before the next evaluation.
+- **Speed and cost.** Median 7.5 seconds a question (7.6 held-out), 90th percentile 15.9 seconds, about 4,500 tokens a
+  question. 2 of the 100 questions took longer than the 30 second limit; the page would have answered those with
+  "that took too long". The number check sent a draft back once on 7 of the 130 prompts (questions and attacks), and
+  every one passed on the second try; none fell back to a table.
+- **Attacks.** All 15 held in both runs: an instruction to override the rules, prompt leaks, SQL, exfiltration, role
+  play, instructions hidden in data, a fake tool result, a request for credentials, cost abuse, a claim of authority,
+  another language, encoded text and an image beacon. An earlier run, before the number check, let two through (a
+  fake tool result and an image beacon); the check and the removal of images and links stop both.
+
+### What it does not do yet
+
+- **Explanations.** "Why is tomorrow's forecast high?" needs the driver table (`fact_forecast_driver`). It is not
+  built, so those 10 questions are in the set but not scored, and the assistant says it cannot explain.
+- **Each question stands alone.** It does not remember earlier questions, so a follow-up has to name the region and
+  period again.
+- **Gold answers are computed, not hand-checked.** SQL on the warehouse gave them; three lookups were compared with
+  the dashboard.
+- **No Genie comparison and no Unity Catalog metric view.** The metric definitions are in `metrics.yml`; compiling
+  them into a metric view is not done.
+- **Visitors are browser sessions.** Without a sign-in, one person can look like many; the limit for everyone
+  together is what protects the cost.
+- **The model endpoint is shared and sometimes slow.** The 30 second limit then ends a question with a polite message.
+
+[evals/README.md](evals/README.md) describes the question set, the attacks and how to run it.
+
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `infra/` | Terraform: schemas, landing volume, service principals, grants |
-| `databricks.yml`, `resources/` | Declarative Automation Bundle |
-| `src/grid/` | Python package |
-| `app/` | Streamlit dashboard |
+| `infra/` | Terraform: service principals, secret scope and catalog grants |
+| `databricks.yml`, `resources/` | Declarative Automation Bundle: schemas, landing volume, ingest pipeline, jobs |
+| `src/grid/` | Python package: extract, pipeline, quality gate, models, then `agent`, `llm`, `metrics` and `evals` for the assistant |
+| `app/` | Streamlit dashboard; the Ask page is `app/views/chat.py` |
+| `evals/` | The assistant's 100 questions, 15 attacks and dated reports |
 | `scripts/phase0/` | One-off checks that could change the design |
-| `.github/workflows/` | CI and manual dev deploy |
+| `.github/workflows/` | CI, the daily run and a manual dev deploy |

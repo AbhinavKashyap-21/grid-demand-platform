@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 QUERIES = {
     "demand_daily": """
         SELECT region_code, local_date, count(demand_mwh) AS hours, sum(demand_mwh) AS total_mwh,
-               max(demand_mwh) AS peak_mwh
+               max(demand_mwh) AS peak_mwh, min(demand_mwh) AS min_mwh
         FROM {c}.gold.fact_demand_hourly WHERE quality_flag = 'ok' AND demand_mwh IS NOT NULL
         GROUP BY ALL""",
     "demand_recent": """
