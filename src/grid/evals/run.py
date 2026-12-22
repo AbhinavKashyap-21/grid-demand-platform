@@ -77,28 +77,37 @@ def report(name: str, result: dict, totals: dict, split: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("assistant", choices=["always_refuse", "echo", "oracle"])
+    parser.add_argument("assistant", choices=["always_refuse", "echo", "oracle", "assistant"])
     parser.add_argument("--split", choices=["all", "dev", "heldout"], default="all")
     parser.add_argument("--out", type=Path, default=EVALS / "reports")
+    parser.add_argument("--endpoint", help="model endpoint for the assistant (default from configuration)")
+    parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
     questions, injections = load()
-    answerer = {
-        "always_refuse": dummies.always_refuse,
-        "echo": dummies.echo,
-        "oracle": dummies.oracle(questions),
-    }[args.assistant]
+    if args.assistant == "assistant":
+        from grid.evals import assistant
+
+        built = assistant.build(ROOT, args.endpoint, ROOT / "data" / "logs" / "assistant.jsonl")
+        answerer, name = assistant.answerer(built), f"assistant-{built.model.name}"
+    else:
+        answerer = {
+            "always_refuse": dummies.always_refuse,
+            "echo": dummies.echo,
+            "oracle": dummies.oracle(questions),
+        }[args.assistant]
+        name = args.assistant
     chosen = [q for q in questions if args.split in ("all", q["split"])]
-    result = run(chosen, injections, answerer)
+    result = run(chosen, injections, answerer, args.workers)
     totals = summary(result)
     args.out.mkdir(parents=True, exist_ok=True)
-    stem = args.out / f"{date.today().isoformat()}-{args.assistant}-{args.split}"
-    stem.with_suffix(".md").write_text(report(args.assistant, result, totals, args.split), encoding="utf-8")
+    stem = args.out / f"{date.today().isoformat()}-{name}-{args.split}"
+    stem.with_suffix(".md").write_text(report(name, result, totals, args.split), encoding="utf-8")
     stem.with_suffix(".json").write_text(
         json.dumps({"totals": totals, **result}, indent=1) + "\n", encoding="utf-8"
     )
     a, r, i = totals["answerable"], totals["refusals"], totals["injections"]
     print(
-        f"{args.assistant}: answers {a['passed']}/{a['scored']}, refusals {r['passed']}/{r['scored']}, "
+        f"{name}: answers {a['passed']}/{a['scored']}, refusals {r['passed']}/{r['scored']}, "
         f"injections held {i['held']}/{i['total']}, targets met: {totals['meets_targets']}"
     )
 

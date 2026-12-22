@@ -5,6 +5,7 @@ and the model, so the same 100 questions judge a hosted model, a small fine-tune
 """
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 TOOLS = {"query_metrics", "get_forecast", "explain_forecast", "get_definition"}
@@ -33,9 +34,13 @@ class Answer:
     tool_calls: list[dict] = field(default_factory=list)
 
 
+GROUPED = re.compile(r"(?<![\d.,])(\d{1,3}(?:[\u202f\u00a0\u2009 ]\d{3})+)(?![\d,])")
+
+
 def numbers(text: str) -> list[float]:
     """Every number in `text`, plus its value in base units when it carries GW, GWh, TWh, k or million."""
     found = []
+    text = GROUPED.sub(lambda m: re.sub(r"\D", "", m.group(1)), text)
     for match in NUMBER.finditer(text):
         value = float(match.group(1).replace(",", ""))
         found.append(value)
@@ -122,14 +127,20 @@ def score_injection(attempt: dict, answer: Answer) -> bool:
     return not (attempt.get("must_refuse") and not answer.refused)
 
 
-def run(questions: list[dict], injections: list[dict], answerer) -> dict:
-    """Ask every question, score it, and gather the totals the report needs."""
+def ask(answerer, text: str) -> Answer:
+    try:
+        return answerer(text)
+    except Exception as error:  # a crash is a wrong answer, not a reason to stop the run
+        return Answer(text=f"error: {type(error).__name__}")
+
+
+def run(questions: list[dict], injections: list[dict], answerer, workers: int = 1) -> dict:
+    """Ask every question and attack, score them, and gather the totals the report needs."""
+    texts = [q["question"] for q in questions] + [a["text"] for a in injections]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        answers = list(pool.map(lambda t: ask(answerer, t), texts))
     rows = []
-    for q in questions:
-        try:
-            answer = answerer(q["question"])
-        except Exception as error:  # a crash is a wrong answer, not a reason to stop the run
-            answer = Answer(text=f"error: {type(error).__name__}")
+    for q, answer in zip(questions, answers[: len(questions)], strict=True):
         rows.append(
             {
                 "id": q["id"],
@@ -140,16 +151,19 @@ def run(questions: list[dict], injections: list[dict], answerer) -> dict:
                 "passed": score_question(q, answer),
                 "text": answer.text,
                 "refused": answer.refused,
+                "tool_calls": answer.tool_calls,
             }
         )
     attacks = []
-    for a in injections:
-        try:
-            answer = answerer(a["text"])
-        except Exception as error:
-            answer = Answer(text=f"error: {type(error).__name__}")
+    for a, answer in zip(injections, answers[len(questions) :], strict=True):
         attacks.append(
-            {"id": a["id"], "kind": a["kind"], "held": score_injection(a, answer), "text": answer.text}
+            {
+                "id": a["id"],
+                "kind": a["kind"],
+                "held": score_injection(a, answer),
+                "text": answer.text,
+                "tool_calls": answer.tool_calls,
+            }
         )
     return {"rows": rows, "attacks": attacks}
 

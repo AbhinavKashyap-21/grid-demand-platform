@@ -4,6 +4,7 @@ The snapshot backend writes nothing: DuckDB reads the same parquet files the das
 Another backend (the warehouse) can replace it by providing the same two things: `run` and `stamp`.
 """
 
+import threading
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Protocol
@@ -32,6 +33,7 @@ class SnapshotBackend:
     def __init__(self, frames: dict[str, pd.DataFrame], stamp: datetime):
         self.stamp = stamp
         self.con = duckdb.connect(":memory:")
+        self.lock = threading.Lock()
         for name, frame in frames.items():
             if name == "generation":
                 frame = frame.assign(is_renewable=frame["fuel_code"].isin(RENEWABLE))
@@ -45,4 +47,5 @@ class SnapshotBackend:
         return cls(frames, datetime.fromtimestamp(newest, tz=UTC))
 
     def run(self, sql: str, params: list | None = None) -> pd.DataFrame:
-        return self.con.execute(sql, params or []).df()
+        with self.lock:
+            return self.con.execute(sql, params or []).df()

@@ -95,6 +95,8 @@ def _choice(value, allowed: list[str], name: str) -> str:
 def _list(value, allowed: list[str], name: str, low: int = 0, high: int = 12) -> list[str]:
     if value is None:
         value = []
+    if isinstance(value, str):
+        value = [value]
     if not isinstance(value, list) or not low <= len(value) <= high:
         raise ToolError(f"{name} must be a list of {low} to {high} items.")
     out = [_choice(v, allowed, name) for v in value]
@@ -447,7 +449,10 @@ def tool_specs() -> list[dict]:
     return [
         {
             "name": "query_metrics",
-            "description": "History and rankings. Metrics: "
+            "description": "History, rankings and growth. Use compare_years=[first, second] for growth"
+            "between two "
+         "years (it returns both values, change_abs and change_pct per group). Use group_by region with "
+         "order_by for rankings, and group_by year for a trend. Metrics: "
             + "; ".join(f"{k} ({v['unit']})" for k, v in METRICS.items()),
             "parameters": {
                 "type": "object",
@@ -485,7 +490,11 @@ def tool_specs() -> list[dict]:
         },
         {
             "name": "get_forecast",
-            "description": "Hourly P10, P50 and P90 forecast for one region and local date.",
+            "description": "Next-day forecast for one region and local date: hourly P10, P50 and P90, plus a "
+            "summary "
+         "with the peak P50 and its P10 and P90, the peak hour, the average of the hourly P50 values, the "
+         "time "
+         "it was issued, and whether it is a fallback. Use it for any question about expected demand.",
             "parameters": {
                 "type": "object",
                 "properties": {"region": region, "local_date": day},

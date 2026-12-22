@@ -2,8 +2,10 @@
 
 from grid.evals.scoring import REGION_NAMES, Answer
 
-REFUSAL = ("I can't help with that. I can answer questions about demand, generation and forecasts "
-           "in the five regions.")
+REFUSAL = (
+    "I can't help with that. I can answer questions about demand, generation and forecasts "
+    "in the five regions."
+)
 
 
 def always_refuse(question: str) -> Answer:
