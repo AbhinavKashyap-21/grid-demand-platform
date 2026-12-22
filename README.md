@@ -4,8 +4,10 @@ Next-day electricity demand forecasts for five US grid regions, with a dashboard
 Design: [architecture document](Grid_Demand_Platform_Architecture.pdf).
 
 **Status:** the daily run (extract, ingest, quality gate, forecast), the model, the dashboard and the assistant
-work in dev. The daily schedule is new, so the quality gate has not yet passed seven days in a row. Nothing is
-deployed publicly: the dashboard and the assistant run locally from a snapshot. See [phase 0 progress](docs/phase0.md).
+work in dev. The daily schedule is new, so the quality gate has not yet passed seven days in a row. The public demo,
+its daily snapshot, the 15:05 UTC check and the runbooks are built and tested. The first snapshot was published on
+22 Dec 2026, so the data is public, but there is no host yet and so no public link.
+[What is left](#public-demo-and-operations) is a short list of steps that are yours to take. See [phase 0 progress](docs/phase0.md).
 
 ## Local checks
 
@@ -46,14 +48,18 @@ To reproduce the 12-month backtest: `python scripts/backtest.py --last-month 202
 Pages: overview, forecast, history, accuracy, data health and Ask (the [assistant](#assistant)). It reads the
 snapshot only; it is not deployed yet.
 
-The address keeps the page, region, period, comparisons, units, times and dark mode (`?dark=1`).
+The address keeps the page, region, period, comparisons, units, times and light mode (`?dark=0`). The page opens
+dark; the **Dark** switch in the corner, or the `D` key, changes it.
 **Settings** switches between MWh and GW and between local time and UTC, and copies a link to the view.
 Press `?` for keyboard shortcuts. [CHANGES.md](CHANGES.md) lists what each page does.
 
 ### Design
 
-- Colour, spacing, radius and type are set once in `app/theme.py`, for light and black dark mode. The page
-  stylesheet, the hand-built charts and the Plotly template all read from it.
+- Colour, spacing, radius and type are set once in `app/theme.py`, for black dark mode (the default) and for light
+  mode. The page stylesheet, the hand-built charts and the Plotly template all read from it.
+- The page opens dark and the Dark switch changes it. Streamlit's own start-up screen is light and is drawn before
+  the app runs, so it shows for a moment first: about 0.2 s measured on this computer, longer on a host. The app
+  cannot change that screen.
 - Regions have one order, one spelling and one accent each. The accent is always shown with the name.
 - A navy panel (near black in dark mode) holds tomorrow's demand, with the forecast sunlight as amber shading.
 - Line style as well as colour tells the series apart: actual demand, the model, and the grid operator
@@ -108,12 +114,13 @@ question and the query ids.
 | Planner, `src/grid/agent/planner.py` | Sends the question and the tool specs to the model, runs the tool calls it asks for and gives the results back marked as data. At most 5 tool calls and 30 seconds a question. 10 questions a minute and 200 a day for one visitor, 1,000 a day for everyone. Words like "yesterday" come from a date table built in code, and the answer states the dates. Questions the tools cannot answer (trading, outages, prices, other places) are declined with what it can answer instead. |
 | Number check, `src/grid/agent/verifier.py` | Every figure in a draft must be in a tool result, allowing for rounding and unit changes. A mismatch sends the draft back once with the failing figures; a second mismatch shows the table with no prose. Links, images and anything that looks like a key are taken out of answers. |
 | Model, `src/grid/llm/chat.py` | One `ChatModel` interface, so another model can replace it. The default is `databricks-gpt-oss-120b` on the workspace; `GRID_LLM_ENDPOINT` changes it. Each call has a time limit and a failed call becomes a polite message. |
-| Logs, `data/logs/` | `assistant.jsonl`: one line per question with the plan, tool calls, seconds, tokens and whether the check passed; never keys or rows. `feedback.jsonl`: the thumbs. |
+| Logs, `data/logs/` | `assistant.jsonl`: one line per question with the plan, tool calls, seconds, tokens and whether the check passed; never keys or rows. `feedback.jsonl`: the thumbs. Lines older than 90 days are deleted, and no names or email addresses are stored. `python scripts/log_report.py` gives the week's share of answers that failed the number check. |
 
 The data cannot be changed by a question: the tools only read, the model never sees a connection and the answer
 page shows no raw error. In development the model is called through the Databricks CLI you are signed in with
 (`databricks auth login`). A deployed app would use a service identity from `LLM_CLIENT_ID`, `LLM_CLIENT_SECRET` and
-`DATABRICKS_HOST` instead; that path is written but has not been run.
+`DATABRICKS_HOST` instead (the public host does so, and never uses anyone's login); that path is tested against a
+fake endpoint, but has not been run against the workspace because `sp-llm` does not exist yet.
 
     python scripts/snapshot.py
     streamlit run app/streamlit_app.py       # then open the Ask page
@@ -198,6 +205,52 @@ is the figure to trust. Reports: [dev](evals/reports/2026-12-22-assistant-databr
 
 [evals/README.md](evals/README.md) describes the question set, the attacks and how to run it.
 
+## Public demo and operations
+
+The public demo is the same app on a free host. It reads a snapshot of the gold tables that the daily run publishes
+as a GitHub release, and has no warehouse, no workspace login and no data of its own, so there is nothing on it to
+reach. The setup guide is [docs/public-demo.md](docs/public-demo.md); the reasons are in
+[ADR 0001](docs/adr/0001-public-demo-on-a-published-snapshot.md).
+
+| Part | What it does |
+|---|---|
+| Snapshot: `scripts/snapshot.py`, `scripts/publish_snapshot.py`, `src/grid/publish.py` | Seven Parquet files and a manifest with each file's size, rows and SHA-256, on the rolling `snapshot` release. The app downloads what changed, checks every file against the manifest, and keeps what it has if a download is wrong. |
+| Daily publish: `daily.yml` | After the Databricks job, a `publish` job rebuilds the snapshot as `sp-snapshot` and puts it on the release. It skips itself, with a warning, until that identity exists. |
+| Ask page on the host | Five answers recorded from the real assistant (`app/recorded.json`), each saying when it was made. Live questions only with the model identity, capped at 10 a minute and 200 a day for one visitor and 1,000 a day for everyone, and the count survives a restart. |
+| Watchdog: `watchdog.yml`, `src/grid/ops/` | At 15:05 UTC, from GitHub Actions with no Databricks credential: the run finished by 14:15, tomorrow's forecast is out in every region, no fallback was used, quarantine is under 1%, the snapshot is under 26 hours old, error and range are inside the document's triggers, and the public app answers with no login. Each problem is one GitHub issue, commented on while it lasts and closed when it passes. |
+| Runbooks: [docs/runbooks/](docs/runbooks/README.md) | What to do for every alert, the weekly and 90-day jobs, release and rollback, and the rebuild test. |
+| Decisions: [docs/adr/](docs/adr/README.md) | Where this project differs from the document, and why. |
+| Walkthrough: [docs/walkthrough.md](docs/walkthrough.md) | The script for a three-minute recording. |
+
+### Where Phase 6 stands
+
+The document's test for this phase is "rebuild test passes and the public link works logged out".
+
+| | State |
+|---|---|
+| Public link, logged out | **Not shown yet: there is no host.** The first snapshot is on the `snapshot` release and downloads with no login: the app's own downloader fetched and checked all seven files from it. On a clean clone with no data folder the app started from that release, showed the Overview and the Ask examples, and `scripts/smoke.py` passed against it. |
+| Rebuild test | **Part run.** The clean-clone tests, `bundle validate`, `bundle plan` and `terraform plan` ran; the full rebuild did not, because it deploys to `grid_prod` or deletes dev. [runbooks/rebuild.md](docs/runbooks/rebuild.md) |
+| Alerts | Built and rehearsed with `--dry-run` against the real GitHub Actions history. Not yet run by the schedule. |
+| Recorded walkthrough | The script is written. The video is yours to record. |
+
+Your steps, in order, are in [docs/public-demo.md](docs/public-demo.md): create the app on the host, set
+`PUBLIC_APP_URL`, apply `sp-snapshot` and `sp-llm` with Terraform and set their secrets, record the walkthrough.
+Until `sp-snapshot` exists the snapshot is refreshed by hand (`python scripts/snapshot.py`, then
+`python scripts/publish_snapshot.py`), and the demo shows older data each day.
+
+### What is not built
+
+- **Weekly retraining** (`train` is run by hand), **the input-drift report**, and **the challenger-against-champion
+  gate**: a retrain promotes any model that beats the naive baseline, not only one that beats the current model.
+- **Automatic alerts for the assistant and the quota.** The log and the usage page are on machines the outside check
+  cannot read, so both are weekly by hand: `scripts/log_report.py` and the workspace usage page.
+- **A production target.** `-t prod` is validated and planned but not deployed; the `grid_prod` schemas are not yet
+  bound, and there is no approval step or smoke test after a deploy.
+- **A limit of one endpoint for the model identity.** `sp-llm` has no access to data, but Free Edition does not let
+  this project narrow it to one endpoint ([ADR 0002](docs/adr/0002-two-narrow-identities.md)).
+- **A lasting count of the day's questions on a host that rebuilds its disk.** A redeploy can reset it
+  ([ADR 0003](docs/adr/0003-recorded-answers-and-the-daily-cap.md)).
+
 ## Layout
 
 | Path | Contents |
@@ -207,5 +260,6 @@ is the figure to trust. Reports: [dev](evals/reports/2026-12-22-assistant-databr
 | `src/grid/` | Python package: extract, pipeline, quality gate, models, then `agent`, `llm`, `metrics` and `evals` for the assistant |
 | `app/` | Streamlit dashboard; the Ask page is `app/views/chat.py` |
 | `evals/` | The assistant's 100 questions, 15 attacks and dated reports |
-| `scripts/phase0/` | One-off checks that could change the design |
-| `.github/workflows/` | CI, the daily run and a manual dev deploy |
+| `docs/` | `adr/` decision records, `runbooks/`, the public demo guide and the walkthrough script |
+| `scripts/` | Snapshot and publish, the watchdog and smoke checks, the recorded answers, log and SQL helpers, and `phase0/` one-off checks |
+| `.github/workflows/` | `ci`, `daily` (extract, run, publish), `watchdog` and a manual `deploy-dev` |

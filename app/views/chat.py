@@ -1,7 +1,6 @@
 """Ask: questions in plain words, answered from the data with the sources shown."""
 
 import html
-import json
 import time
 import uuid
 from datetime import UTC, date, datetime
@@ -12,23 +11,18 @@ import streamlit as st
 import theme
 import ui
 
+from grid.agent import logs, recorded
 from grid.agent.backend import SnapshotBackend
 from grid.agent.charts import chart_spec, describe, shown
-from grid.agent.planner import Assistant, RateLimit, Reply, TraceLog
+from grid.agent.planner import LIMIT_TEXT, Assistant, RateLimit, Reply, TraceLog
 from grid.agent.sample import sample_answer
 from grid.agent.tools import Toolbox
 from grid.dashboard import FUEL_GROUPS, SOURCE_NAMES
-from grid.llm.chat import DatabricksChat
+from grid.llm.chat import DatabricksChat, service_identity
 
 LOGS = ui.ROOT / "data" / "logs"
 AVATARS = {"user": ":material/person:", "assistant": ":material/bolt:"}
-EXAMPLES = [
-    "What is tomorrow's peak in Texas, and how sure are you?",
-    "Which region used the most electricity in 2025?",
-    "How has solar's share of generation in California changed since 2022?",
-    "What was peak demand in PJM yesterday?",
-    "Which region's electricity use grew the most from 2024 to 2025?",
-]
+EXAMPLES = recorded.EXAMPLES
 OPENING_REGION = "ERCO"  # the first example asks about Texas
 SOURCE_NAMES_PLAIN = {
     "fact_demand_hourly": "Hourly demand",
@@ -40,8 +34,23 @@ SOURCE_NAMES_PLAIN = {
 HELP = (
     "Answers come from the latest snapshot of the data. Forecasts are estimates, not guarantees. "
     "Each question is answered on its own, so name the region and the period. "
-    "I can't give trading, safety or outage advice."
+    "I can't give trading, safety or outage advice. "
+    f"Questions are logged, without names or email addresses, and deleted after {logs.RETENTION_DAYS} days."
 )
+OFF_TEXT = (
+    "Live questions are switched off on this demo. Please pick one of the examples: "
+    "each was answered by the real assistant and recorded."
+)
+PLACEHOLDER = {
+    None: "Ask a question about the data",
+    "off": "Live questions are off on this demo. Pick an example.",
+    "cap": "Today's live questions are used up. Pick an example.",
+}
+REASON = {
+    "off": "Live questions are switched off on this demo.",
+    "cap": "Today's live questions are used up.",
+    "down": "The live assistant did not answer just now.",
+}
 
 
 # ---- the assistant, built once per visit from the snapshot ----
@@ -49,7 +58,21 @@ HELP = (
 
 @st.cache_resource
 def _shared() -> tuple[RateLimit, TraceLog]:
-    return RateLimit(), TraceLog(LOGS / "assistant.jsonl")
+    # The day's total is kept in a file, so that a restart does not give everyone a fresh allowance.
+    return RateLimit(state=LOGS / "limits.json"), TraceLog(LOGS / "assistant.jsonl")
+
+
+@st.cache_data
+def _recorded() -> dict[str, dict]:
+    return recorded.load()
+
+
+def idle() -> str | None:
+    """Why a question cannot go to the model: off (a public host with no model of its own) or cap (the day's
+    questions for everyone are used up). None when it can."""
+    if ui.public() and not service_identity():
+        return "off"  # never the Databricks CLI login of whoever set the host up
+    return "cap" if _shared()[0].exhausted() else None
 
 
 @st.cache_resource(max_entries=2)
@@ -91,27 +114,39 @@ def page() -> None:
     ui.title("Ask", "Questions about demand, generation and the forecast, answered from the data")
     st.caption(HELP)
     history: list[dict] = st.session_state.setdefault("chat", [])
-    typed = st.chat_input("Ask a question about the data", max_chars=500)
+    why = idle()
+    typed = st.chat_input(PLACEHOLDER[why], max_chars=500, disabled=why is not None)
     question = typed or st.session_state.pop("asked", None)
     if not history and not question:
-        welcome()
+        welcome(why)
     for index, message in enumerate(history):
         show(index, message)
     if question:
         answer(question, history)
+    if history and idle():
+        examples("again")  # with typing off, the examples are the way to ask the next one
 
 
 def pick(question: str) -> None:
     st.session_state["asked"] = question
 
 
-def welcome() -> None:
+def welcome(why: str | None = None) -> None:
     if example := opening():
         ui.ask_intro(example)  # first, so that it covers the page while the examples are still being drawn
-    st.html("<p class='lead'>Try one of these, or type your own question below.</p>")
+    lead = (
+        "Try one of these, or type your own question below."
+        if why is None
+        else "Pick one of these. Each was answered by the real assistant, then recorded."
+    )
+    st.html(f"<p class='lead'>{lead}</p>")
+    examples("example")
+
+
+def examples(prefix: str) -> None:
     with st.container(key="examples"):
         for index, question in enumerate(EXAMPLES):
-            st.button(question, key=f"example-{index}", on_click=pick, args=(question,))
+            st.button(question, key=f"{prefix}-{index}", on_click=pick, args=(question,))
 
 
 def words(text: str):
@@ -121,28 +156,62 @@ def words(text: str):
         time.sleep(0.012)
 
 
+def ask(question: str, user: str, status) -> tuple[Reply | None, str | None]:
+    """The live reply, and why a recording should stand in for it: off, cap or down; None when it need not."""
+    if why := idle():
+        return None, why
+    try:
+        reply = make_assistant().ask(question, user, progress=lambda text: status.update(label=text))
+    except Exception:  # the page never shows a raw error
+        text = "The assistant is not available right now. Please try again in a moment."
+        return Reply(text, failed=True), "down"
+    return reply, "cap" if reply.limit == "all" else "down" if reply.failed else None
+
+
+def recording(question: str, why: str) -> dict | None:
+    """The recorded answer to one of the examples, as a message, or None for any other question."""
+    saved = recorded.find(question, _recorded())
+    if not saved:
+        return None
+    return {
+        "role": "assistant",
+        "text": saved["text"],
+        "refused": False,
+        "verified": True,
+        "results": saved["results"],
+        "sources": saved["sources"],
+        "question": question,
+        "recorded": {"at": saved["recorded_at"], "as_of": saved["data_as_of"], "why": why},
+    }
+
+
 def answer(question: str, history: list[dict]) -> None:
     user = st.session_state.setdefault("uid", uuid.uuid4().hex[:12])
     with st.chat_message("user", avatar=AVATARS["user"]):
         st.text(question)
     with st.chat_message("assistant", avatar=AVATARS["assistant"]):
         status = st.status("Reading the question", expanded=False)
-        try:
-            reply = make_assistant().ask(question, user, progress=lambda text: status.update(label=text))
-        except Exception:  # the page never shows a raw error
-            reply = Reply("The assistant is not available right now. Please try again in a moment.")
-        status.update(label=f"Answered in {reply.seconds:.1f} seconds", state="complete")
-        message = {
-            "role": "assistant",
-            "text": reply.text,
-            "refused": reply.refused,
-            "verified": reply.verified,
-            "results": reply.results,
-            "sources": reply.sources,
-            "question": question,
-        }
-        if reply.verified and not reply.refused:
-            st.write_stream(words(escape(reply.text)))
+        reply, why = ask(question, user, status)
+        message = recording(question, why) if why else None
+        if message:
+            status.update(label="Found the recorded answer", state="complete")
+        else:
+            if reply is None:  # no live answer, and this is not one of the examples
+                reply = Reply(LIMIT_TEXT["all"] if why == "cap" else OFF_TEXT, refused=True)
+            status.update(label=f"Answered in {reply.seconds:.1f} seconds", state="complete")
+            message = {
+                "role": "assistant",
+                "text": reply.text,
+                "refused": reply.refused,
+                "verified": reply.verified,
+                "results": reply.results,
+                "sources": reply.sources,
+                "question": question,
+                "recorded": None,
+            }
+        if message["verified"] and not message["refused"]:
+            note(message)
+            st.write_stream(words(escape(message["text"])))
         else:
             body(message)
         # A question and its answer are kept together, so a page that was interrupted keeps neither.
@@ -164,9 +233,25 @@ def show(index: int, message: dict) -> None:
         extras(index, message)
 
 
-def body(message: dict) -> None:
-    if not message["verified"]:
+def recorded_note(saved: dict) -> str:
+    """What a recording says about itself, as HTML: when it was made, from which data, and why it is shown."""
+    made = recorded.when(saved["at"]).strftime("%d %b %Y")
+    as_of = recorded.when(saved["as_of"]).strftime("%d %b %H:%M UTC")
+    return (
+        f"<p class='recorded-note'><b>A recorded answer</b>, made on {made} from data as of {as_of}. "
+        f"{html.escape(REASON[saved['why']])} Newer data may give a different answer.</p>"
+    )
+
+
+def note(message: dict) -> None:
+    if message.get("recorded"):
+        st.html(recorded_note(message["recorded"]))
+    elif not message["verified"]:
         st.caption("I could not check a written answer against the data, so here is the data itself.")
+
+
+def body(message: dict) -> None:
+    note(message)
     st.markdown(escape(message["text"]))
 
 
@@ -180,7 +265,7 @@ def extras(index: int, message: dict) -> None:
         )
     if message["sources"] or message["results"]:
         sources(message)
-    if not message["refused"] and message["sources"]:
+    if not message["refused"] and message["sources"] and not message.get("recorded"):
         st.feedback("thumbs", key=f"rate-{index}", on_change=rated, args=(index,))
 
 
@@ -226,9 +311,9 @@ def rated(index: int) -> None:
     """Thumbs up or down, written to data/logs/feedback.jsonl."""
     message = st.session_state["chat"][index]
     line = feedback_line(message, st.session_state.get(f"rate-{index}"), st.session_state.get("uid"))
-    LOGS.mkdir(parents=True, exist_ok=True)
-    with (LOGS / "feedback.jsonl").open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(line, ensure_ascii=False) + "\n")
+    path = LOGS / "feedback.jsonl"
+    logs.prune_daily(path)
+    logs.append(path, line)
 
 
 # ---- the chart that goes with an answer ----

@@ -28,6 +28,9 @@
 [data-testid="stChatInput"]:focus-within { border-color: var(--accent); }
 [data-testid="stChatInputSubmitButton"] { color: var(--accent); }
 [data-testid="stChatInputSubmitButton"]:disabled { color: var(--axis); }
+/* Typing is off on a demo with no live model: the box still has to say why, in both themes. */
+[data-testid="stChatInput"] textarea:disabled,
+[data-testid="stChatInput"] textarea:disabled::placeholder { -webkit-text-fill-color: var(--muted); color: var(--muted); opacity: 1; }
 
 /* Example questions: full-width buttons that wrap, so they read on a phone. */
 .st-key-examples { gap: var(--s2); max-width: 760px; }
@@ -42,6 +45,12 @@
 }
 .src-chip b { color: var(--ink); font-weight: 600; }
 .note-line { color: var(--muted); font-size: var(--t2); margin: 0; }
+/* A recording says so, in a note set apart from the answer itself. */
+.recorded-note {
+  margin: 0 0 var(--s3); padding: var(--s2) var(--s3); border: 1px solid var(--rule); border-left: 3px solid var(--accent);
+  border-radius: 8px; background: var(--page); color: var(--muted); font-size: var(--t2); line-height: 1.45;
+}
+.recorded-note b { color: var(--ink); font-weight: 600; }
 
 @media (max-width: 640px) {
   [data-testid="stMainBlockContainer"] { padding-inline: var(--s3); }

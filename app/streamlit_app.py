@@ -26,8 +26,11 @@ LOGO = ('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox=
 
 def main() -> None:
     st.set_page_config(page_title="Grid Demand", page_icon=":material/bolt:", layout="wide")
-    if not all((ui.SNAPSHOT / f"{name}.parquet").exists() for name in ui.TABLES):
-        st.error("No data yet. Run: python scripts/snapshot.py")
+    outcome = ui.sync_snapshot()
+    if outcome and outcome.error:
+        print(f"snapshot: {outcome.status}: {outcome.error}", file=sys.stderr)  # the host's log, not the page
+    if not ui.complete():
+        st.error("The data could not be loaded just now. Please try again in a minute.")
         st.stop()
     ui.start()
     st.logo(LOGO, size="medium")

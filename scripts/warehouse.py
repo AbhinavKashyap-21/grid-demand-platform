@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+import time
 
 import pandas as pd
 
@@ -11,11 +12,21 @@ def api(method: str, path: str, body: dict | None = None) -> dict:
     return json.loads(subprocess.run(args, capture_output=True, check=True, encoding="utf-8").stdout)
 
 
-def query(sql: str) -> pd.DataFrame:
+WAIT_SECONDS = 300  # a stopped serverless warehouse can take a minute to start
+
+
+def query(sql: str, sleep=time.sleep) -> pd.DataFrame:
     """Every row of `sql`, as text the way the API returns it."""
-    warehouse = api("get", "/api/2.0/sql/warehouses")["warehouses"][0]["id"]
+    warehouses = api("get", "/api/2.0/sql/warehouses").get("warehouses", [])
+    if not warehouses:
+        raise RuntimeError("this identity can see no SQL warehouse: it needs Can use on one")
     reply = api("post", "/api/2.0/sql/statements",
-                {"warehouse_id": warehouse, "statement": sql, "wait_timeout": "50s"})
+                {"warehouse_id": warehouses[0]["id"], "statement": sql, "wait_timeout": "50s"})
+    waited = 0
+    while reply["status"]["state"] in ("PENDING", "RUNNING") and waited < WAIT_SECONDS:
+        sleep(5)
+        waited += 5
+        reply = api("get", f"/api/2.0/sql/statements/{reply['statement_id']}")
     if reply["status"]["state"] != "SUCCEEDED":
         raise RuntimeError(f"query did not finish: {reply['status']}")
     columns = [c["name"] for c in reply["manifest"]["schema"]["columns"]]

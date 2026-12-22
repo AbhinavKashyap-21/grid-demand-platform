@@ -6,6 +6,7 @@ results are passed back marked as data, so text inside them cannot give orders. 
 """
 
 import json
+import os
 import threading
 import time
 from collections import deque
@@ -14,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+from grid.agent import logs
 from grid.agent.tools import REGIONS, Toolbox, tool_specs
 from grid.agent.verifier import sanitize, table_only, verify
 from grid.llm.chat import ChatModel
@@ -123,6 +125,8 @@ class Reply:
     retries: int = 0
     unsupported: list[str] = field(default_factory=list)
     sources: list[dict] = field(default_factory=list)
+    limit: str | None = None  # the limit that stopped the question: all, day or minute
+    failed: bool = False  # the model or the clock let the question down, so there is no answer to show
 
 
 class RateLimit:
@@ -134,6 +138,7 @@ class RateLimit:
         per_day: int = PER_DAY,
         all_per_day: int = ALL_PER_DAY,
         clock=time.time,
+        state: Path | None = None,
     ):
         self.per_minute, self.per_day, self.all_per_day, self.clock = per_minute, per_day, all_per_day, clock
         self.lock = threading.Lock()
@@ -141,18 +146,51 @@ class RateLimit:
         self.everyone = 0
         self.recent: dict[str, deque] = {}
         self.today: dict[str, int] = {}
+        self.state = state  # where the day's total is kept, so that a restart does not reset the cost guard
+        self._load()
+
+    def _load(self) -> None:
+        if not self.state:
+            return
+        try:
+            saved = json.loads(self.state.read_text(encoding="utf-8"))
+            if saved["day"] == self.day and isinstance(saved["everyone"], int) and saved["everyone"] >= 0:
+                self.everyone = saved["everyone"]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+
+    def _save(self) -> None:
+        if not self.state:
+            return
+        try:  # a file that cannot be written must never stop a question
+            self.state.parent.mkdir(parents=True, exist_ok=True)
+            temporary = self.state.with_name(self.state.name + ".tmp")
+            temporary.write_text(json.dumps({"day": self.day, "everyone": self.everyone}), encoding="utf-8")
+            os.replace(temporary, self.state)
+        except OSError:
+            pass
 
     def allow(self, user: str) -> bool:
         return self.check(user) is None
+
+    def _roll(self, now: float) -> None:
+        if int(now // 86400) != self.day:  # a new day starts every count again
+            self.day, self.everyone = int(now // 86400), 0
+            self.recent.clear()
+            self.today.clear()
+            self._save()
+
+    def exhausted(self) -> bool:
+        """Whether today's questions for everyone together are used up. Asking does not count a question."""
+        with self.lock:
+            self._roll(self.clock())
+            return self.everyone >= self.all_per_day
 
     def check(self, user: str) -> str | None:
         """None if the question may go ahead (and is counted); else the limit it met: all, day or minute."""
         with self.lock:
             now = self.clock()
-            if int(now // 86400) != self.day:  # a new day starts every count again
-                self.day, self.everyone = int(now // 86400), 0
-                self.recent.clear()
-                self.today.clear()
+            self._roll(now)
             if self.everyone >= self.all_per_day:
                 return "all"
             if self.today.get(user, 0) >= self.per_day:
@@ -165,22 +203,32 @@ class RateLimit:
             window.append(now)
             self.today[user] = self.today.get(user, 0) + 1
             self.everyone += 1
+            self._save()
             return None
 
 
 class TraceLog:
-    """One JSON line per question: the plan, the calls, the time and the tokens. Never keys or tool rows."""
+    """One JSON line per question: the plan, the calls, the time and the tokens. Never keys or tool rows.
+    Lines older than `keep_days` are removed when the log is opened and once a day after that."""
 
-    def __init__(self, path: Path | None = None):
-        self.path, self.events, self.lock = path, [], threading.Lock()
+    def __init__(self, path: Path | None = None, keep_days: int = logs.RETENTION_DAYS, clock=time.time):
+        self.path, self.lock = path, threading.Lock()
+        self.events: deque = deque(maxlen=2000)  # the latest, for tests and the page; the file has them all
+        self.keep_days, self.clock, self.pruned = keep_days, clock, None
+        self._prune()
+
+    def _prune(self) -> None:
+        self.pruned = self.clock()
+        if self.path:
+            logs.prune(self.path, days=self.keep_days, now=datetime.fromtimestamp(self.pruned, UTC))
 
     def write(self, event: dict) -> None:
         with self.lock:
             self.events.append(event)
+            if self.clock() - self.pruned >= logs.DAY:
+                self._prune()
             if self.path:
-                self.path.parent.mkdir(parents=True, exist_ok=True)
-                with self.path.open("a", encoding="utf-8") as f:
-                    f.write(json.dumps(event, ensure_ascii=False) + "\n")
+                logs.append(self.path, event)
 
 
 def _as_data(result: dict) -> str:
@@ -232,7 +280,7 @@ class Assistant:
             )
         limit = self.limit.check(user)
         if limit:
-            return self._finish(question, Reply(LIMIT_TEXT[limit], refused=True), user, started)
+            return self._finish(question, Reply(LIMIT_TEXT[limit], refused=True, limit=limit), user, started)
         messages = [
             {"role": "system", "content": self.system_prompt()},
             {"role": "user", "content": question},
@@ -242,6 +290,7 @@ class Assistant:
             for _ in range(MAX_TOOL_CALLS + 3):
                 if self.clock() - started > self.max_seconds:
                     reply.text = "That took too long to answer. Please try a narrower question."
+                    reply.failed = True
                     break
                 say("Reading the question" if not reply.calls else "Reading the results")
                 out = self.model.complete(
@@ -330,10 +379,13 @@ class Assistant:
                     messages.append({"role": "tool", "tool_call_id": call.id, "content": _as_data(result)})
             else:
                 reply.text = "I could not finish that within my limits. Please try a narrower question."
+                reply.failed = True
         except TimeoutError:
             reply.text = "That took too long to answer. Please try again, or ask a narrower question."
+            reply.failed = True
         except Exception:  # the user never sees a raw error
             reply.text = "Something went wrong while answering. Please try again."
+            reply.failed = True
         return self._finish(question, reply, user, started, steps)
 
     def _finish(self, question, reply: Reply, user: str, started: float, steps: list | None = None) -> Reply:

@@ -12,11 +12,12 @@ import streamlit as st
 import streamlit.components.v1 as components
 import theme
 
+from grid import publish
+
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = ROOT / "data" / "snapshot"
 WEB = ROOT / "app" / "web"
-TABLES = ("demand_daily", "demand_recent", "forecast", "weather", "generation_monthly", "accuracy",
-          "quarantine")
+TABLES = publish.TABLES
 GLOSSARY = {
     "WAPE": "Weighted absolute percentage error: all the misses added up, divided by all the demand.",
     "80% range": "Actual demand should land inside this band about 8 hours in 10.",
@@ -27,6 +28,23 @@ COMPARE = {"yesterday": "Yesterday", "week": "Same weekday last week", "year": "
 # Settings kept in the address, so a link shows the same view: the values allowed for each.
 CHOICES = {"region": tuple(theme.REGIONS), "years": (1, 2, 4, 8), "window": (30, 90, 365)}
 PAGES: dict = {}  # filled by the app, so that one page can open another
+
+
+def complete() -> bool:
+    return all((SNAPSHOT / publish.file_name(name)).exists() for name in TABLES)
+
+
+def public() -> bool:
+    """A public host: no warehouse behind it, and the data is whatever was last published."""
+    return publish.is_public(SNAPSHOT)
+
+
+def sync_snapshot() -> publish.Outcome | None:
+    """On a public host, or when there is no snapshot on disk yet, bring it up to date from the published one.
+    None when the snapshot on disk is the one to use."""
+    if complete() and not public():
+        return None
+    return publish.fetch(publish.snapshot_url(), SNAPSHOT)
 
 
 def stamp() -> float:
@@ -51,7 +69,8 @@ def regions() -> dict[str, dict]:
 
 
 def mode() -> str:
-    return "dark" if st.session_state.get("dark") else "light"
+    """Dark unless the visitor chose light: the page opens dark, and `?dark=0` in the address says light."""
+    return "dark" if st.session_state.get("dark", True) else "light"
 
 
 def unit() -> str:
@@ -86,7 +105,7 @@ def start() -> None:
         for option in allowed:
             if query.get(name) == str(option):
                 st.session_state[f"kept_{name}"] = option
-    st.session_state["dark"] = query.get("dark") == "1"
+    st.session_state["dark"] = query.get("dark") != "0"  # dark is the default; only "0" asks for light
     st.session_state["unit"] = "GW" if query.get("unit") == "gw" else "MWh"
     st.session_state["time"] = "UTC" if query.get("tz") == "utc" else "Local"
     st.session_state["kept_cmp"] = [k for k in query.get("cmp", "").split(",") if k in COMPARE]
@@ -96,8 +115,8 @@ def start() -> None:
 def sync_url(page: str) -> None:
     """Writes what this page is showing into the address."""
     wanted = {}
-    if mode() == "dark":
-        wanted["dark"] = "1"
+    if mode() == "light":  # dark is what an address without "dark" means, so only light is written
+        wanted["dark"] = "0"
     if unit() == "GW":
         wanted["unit"] = "gw"
     if utc():
@@ -300,7 +319,15 @@ def footer() -> None:
     st.divider()
     st.caption("Demand and generation: U.S. Energy Information Administration (EIA). "
                "Weather: Open-Meteo.com (CC BY 4.0).")
+    if public():
+        name = publish.REPO_URL.split("//")[1]
+        st.caption(f"A public demo: it reads a snapshot that is refreshed once a day, so the data can be up "
+                   f"to a day old. Code and design: [{name}]({publish.REPO_URL}).")
 
 
 def snapshot_time() -> datetime:
+    """When the data was taken: the build time in its manifest, else when its files were written."""
+    manifest = publish.read_manifest(SNAPSHOT)
+    if manifest:
+        return publish.built_at(manifest)
     return datetime.fromtimestamp((SNAPSHOT / "quarantine.parquet").stat().st_mtime, UTC)

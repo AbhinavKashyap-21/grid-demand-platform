@@ -1,0 +1,491 @@
+{
+ "format": 1,
+ "recorded_at": "2026-12-22T16:49:39Z",
+ "data_as_of": "2026-12-22T16:49:15Z",
+ "model": "databricks-gpt-oss-120b",
+ "answers": [
+  {
+   "question": "What is tomorrow's peak in Texas, and how sure are you?",
+   "text": "**59 888 MWh** peak demand forecast for Texas (ERCOT) on 2026‑12‑23, occurring at **20:00 local time** (America/Chicago).  \n\n*Confidence range:* P10 = 55 109 MWh, P90 = 63 452 MWh (80 % range).  \n\nIssued 2026‑12‑22 07:00 local (UTC 13:00). Not a fallback forecast.",
+   "refused": false,
+   "verified": true,
+   "results": [
+    {
+     "tool": "get_forecast",
+     "args": {
+      "region": "ERCO",
+      "local_date": "2026-12-23"
+     },
+     "columns": [
+      "hour_local",
+      "p10_mwh",
+      "p50_mwh",
+      "p90_mwh"
+     ],
+     "rows": [
+      {
+       "hour_local": 0,
+       "p10_mwh": 43985.6,
+       "p50_mwh": 45474.6,
+       "p90_mwh": 49269.2
+      },
+      {
+       "hour_local": 1,
+       "p10_mwh": 42805.2,
+       "p50_mwh": 44506.0,
+       "p90_mwh": 48168.0
+      },
+      {
+       "hour_local": 2,
+       "p10_mwh": 41849.6,
+       "p50_mwh": 44551.5,
+       "p90_mwh": 47125.4
+      },
+      {
+       "hour_local": 3,
+       "p10_mwh": 41974.7,
+       "p50_mwh": 44399.5,
+       "p90_mwh": 46897.9
+      },
+      {
+       "hour_local": 4,
+       "p10_mwh": 42429.0,
+       "p50_mwh": 44605.5,
+       "p90_mwh": 47304.8
+      },
+      {
+       "hour_local": 5,
+       "p10_mwh": 44641.0,
+       "p50_mwh": 46893.7,
+       "p90_mwh": 50323.2
+      },
+      {
+       "hour_local": 6,
+       "p10_mwh": 47034.5,
+       "p50_mwh": 48442.4,
+       "p90_mwh": 53721.7
+      },
+      {
+       "hour_local": 7,
+       "p10_mwh": 48468.7,
+       "p50_mwh": 51694.7,
+       "p90_mwh": 57149.3
+      },
+      {
+       "hour_local": 8,
+       "p10_mwh": 48791.6,
+       "p50_mwh": 54187.4,
+       "p90_mwh": 57124.9
+      },
+      {
+       "hour_local": 9,
+       "p10_mwh": 49673.0,
+       "p50_mwh": 54256.8,
+       "p90_mwh": 58357.6
+      },
+      {
+       "hour_local": 10,
+       "p10_mwh": 49812.0,
+       "p50_mwh": 53386.5,
+       "p90_mwh": 57663.2
+      },
+      {
+       "hour_local": 11,
+       "p10_mwh": 49547.9,
+       "p50_mwh": 53430.8,
+       "p90_mwh": 58072.4
+      },
+      {
+       "hour_local": 12,
+       "p10_mwh": 49529.7,
+       "p50_mwh": 53105.1,
+       "p90_mwh": 57506.9
+      },
+      {
+       "hour_local": 13,
+       "p10_mwh": 49757.8,
+       "p50_mwh": 53587.8,
+       "p90_mwh": 58259.7
+      },
+      {
+       "hour_local": 14,
+       "p10_mwh": 50192.5,
+       "p50_mwh": 53873.4,
+       "p90_mwh": 58362.1
+      },
+      {
+       "hour_local": 15,
+       "p10_mwh": 50218.4,
+       "p50_mwh": 53618.0,
+       "p90_mwh": 58392.6
+      },
+      {
+       "hour_local": 16,
+       "p10_mwh": 51099.8,
+       "p50_mwh": 54446.8,
+       "p90_mwh": 59775.8
+      },
+      {
+       "hour_local": 17,
+       "p10_mwh": 53119.4,
+       "p50_mwh": 57011.4,
+       "p90_mwh": 62325.8
+      },
+      {
+       "hour_local": 18,
+       "p10_mwh": 53791.6,
+       "p50_mwh": 59515.2,
+       "p90_mwh": 64317.2
+      },
+      {
+       "hour_local": 19,
+       "p10_mwh": 54883.7,
+       "p50_mwh": 59451.2,
+       "p90_mwh": 64115.1
+      },
+      {
+       "hour_local": 20,
+       "p10_mwh": 55109.3,
+       "p50_mwh": 59887.6,
+       "p90_mwh": 63452.2
+      },
+      {
+       "hour_local": 21,
+       "p10_mwh": 54325.5,
+       "p50_mwh": 59325.8,
+       "p90_mwh": 61778.5
+      },
+      {
+       "hour_local": 22,
+       "p10_mwh": 53242.6,
+       "p50_mwh": 57318.6,
+       "p90_mwh": 59968.1
+      },
+      {
+       "hour_local": 23,
+       "p10_mwh": 52227.6,
+       "p50_mwh": 54836.7,
+       "p90_mwh": 57945.5
+      }
+     ],
+     "units": {
+      "p10_mwh": "MWh",
+      "p50_mwh": "MWh",
+      "p90_mwh": "MWh",
+      "hour_local": "hour"
+     },
+     "summary": {
+      "peak_p50_mwh": 59887.6,
+      "peak_p10_mwh": 55109.3,
+      "peak_p90_mwh": 63452.2,
+      "peak_hour_local": 20,
+      "average_p50_mwh": 52575.3,
+      "issued_at_utc": "2026-12-22T13:00:00+00:00",
+      "issued_at_local": "2026-12-22T07:00:00-06:00",
+      "time_zone": "America/Chicago",
+      "fallback": false,
+      "method": "model",
+      "model_version": "1"
+     },
+     "sql": "SELECT ts_utc, issued_at, p10_mwh, p50_mwh, p90_mwh, method, model_version FROM forecast WHERE region_code = 'ERCO' AND local_date = DATE '2026-12-23' ORDER BY ts_utc",
+     "query_id": "q_68f06133bd",
+     "snapshot": "2026-12-22T16:49:15+00:00",
+     "sources": [
+      "gold.fact_forecast_hourly (snapshot)"
+     ],
+     "truncated": false,
+     "note": "P10 to P90 is the 80% range. hour_local is the hour that starts."
+    }
+   ],
+   "sources": [
+    {
+     "tool": "get_forecast",
+     "query_id": "q_68f06133bd",
+     "sql": "SELECT ts_utc, issued_at, p10_mwh, p50_mwh, p90_mwh, method, model_version FROM forecast WHERE region_code = 'ERCO' AND local_date = DATE '2026-12-23' ORDER BY ts_utc",
+     "sources": [
+      "gold.fact_forecast_hourly (snapshot)"
+     ],
+     "snapshot": "2026-12-22T16:49:15+00:00"
+    }
+   ]
+  },
+  {
+   "question": "Which region used the most electricity in 2025?",
+   "text": "**PJM – 843,188,327 MWh** used the most electricity in 2025.",
+   "refused": false,
+   "verified": true,
+   "results": [
+    {
+     "tool": "query_metrics",
+     "args": {
+      "metrics": "demand_total_mwh",
+      "group_by": "region",
+      "start": "2025-01-01",
+      "end": "2025-12-31",
+      "order_by": "demand_total_mwh",
+      "descending": true
+     },
+     "columns": [
+      "region",
+      "demand_total_mwh"
+     ],
+     "rows": [
+      {
+       "region": "PJM",
+       "demand_total_mwh": 843188327.0
+      },
+      {
+       "region": "MISO",
+       "demand_total_mwh": 663808721.0
+      },
+      {
+       "region": "ERCO",
+       "demand_total_mwh": 487609299.0
+      },
+      {
+       "region": "CISO",
+       "demand_total_mwh": 224012353.0
+      },
+      {
+       "region": "NYIS",
+       "demand_total_mwh": 150599221.0
+      }
+     ],
+     "units": {
+      "demand_total_mwh": "MWh"
+     },
+     "summary": {},
+     "sql": "SELECT region_code AS region, sum(total_mwh) AS demand_total_mwh FROM demand WHERE TRUE AND local_date >= DATE '2025-01-01' AND local_date <= DATE '2025-12-31' GROUP BY region ORDER BY demand_total_mwh DESC LIMIT 101",
+     "query_id": "q_e4cc07bb58",
+     "snapshot": "2026-12-22T16:49:15+00:00",
+     "sources": [
+      "gold.fact_demand_hourly (daily snapshot)"
+     ],
+     "truncated": false,
+     "note": "Dates are local calendar dates in each region's own time zone."
+    }
+   ],
+   "sources": [
+    {
+     "tool": "query_metrics",
+     "query_id": "q_e4cc07bb58",
+     "sql": "SELECT region_code AS region, sum(total_mwh) AS demand_total_mwh FROM demand WHERE TRUE AND local_date >= DATE '2025-01-01' AND local_date <= DATE '2025-12-31' GROUP BY region ORDER BY demand_total_mwh DESC LIMIT 101",
+     "sources": [
+      "gold.fact_demand_hourly (daily snapshot)"
+     ],
+     "snapshot": "2026-12-22T16:49:15+00:00"
+    }
+   ]
+  },
+  {
+   "question": "How has solar's share of generation in California changed since 2022?",
+   "text": "Solar’s share of generation in California rose from **21.05 %** in 2022 to **31.59 %** in 2026 – an increase of **10.54 percentage points**, or about **+50 %** relative to 2022.",
+   "refused": false,
+   "verified": true,
+   "results": [
+    {
+     "tool": "query_metrics",
+     "args": {
+      "metrics": "fuel_share_pct",
+      "fuels": [
+       "SUN"
+      ],
+      "regions": [
+       "CISO"
+      ],
+      "compare_years": [
+       2022,
+       2026
+      ],
+      "group_by": "region"
+     },
+     "columns": [
+      "region",
+      "value_2022",
+      "value_2026",
+      "change_abs",
+      "change_pct"
+     ],
+     "rows": [
+      {
+       "region": "CISO",
+       "value_2022": 21.0519,
+       "value_2026": 31.5949,
+       "change_abs": 10.543,
+       "change_pct": 50.0809
+      }
+     ],
+     "units": {
+      "value_2022": "%",
+      "value_2026": "%",
+      "change_abs": "%",
+      "change_pct": "%"
+     },
+     "summary": {},
+     "sql": "WITH base AS (SELECT region_code AS region, year(month) AS yr, 100 * sum(mwh) FILTER (WHERE fuel_code IN ('SUN')) / sum(mwh) AS value FROM generation WHERE TRUE AND region_code IN ('CISO') AND year(month) IN (2022, 2026) GROUP BY region, yr) SELECT region, v1 AS value_2022, v2 AS value_2026, v2 - v1 AS change_abs, 100 * (v2 / nullif(v1, 0) - 1) AS change_pct FROM (SELECT region, max(value) FILTER (WHERE yr = 2022) AS v1, max(value) FILTER (WHERE yr = 2026) AS v2 FROM base GROUP BY region) ORDER BY region LIMIT 101",
+     "query_id": "q_2ce675c708",
+     "snapshot": "2026-12-22T16:49:15+00:00",
+     "sources": [
+      "gold.fact_generation_hourly (monthly snapshot)"
+     ],
+     "truncated": false,
+     "note": "Dates are local calendar dates in each region's own time zone."
+    }
+   ],
+   "sources": [
+    {
+     "tool": "query_metrics",
+     "query_id": "q_2ce675c708",
+     "sql": "WITH base AS (SELECT region_code AS region, year(month) AS yr, 100 * sum(mwh) FILTER (WHERE fuel_code IN ('SUN')) / sum(mwh) AS value FROM generation WHERE TRUE AND region_code IN ('CISO') AND year(month) IN (2022, 2026) GROUP BY region, yr) SELECT region, v1 AS value_2022, v2 AS value_2026, v2 - v1 AS change_abs, 100 * (v2 / nullif(v1, 0) - 1) AS change_pct FROM (SELECT region, max(value) FILTER (WHERE yr = 2022) AS v1, max(value) FILTER (WHERE yr = 2026) AS v2 FROM base GROUP BY region) ORDER BY region LIMIT 101",
+     "sources": [
+      "gold.fact_generation_hourly (monthly snapshot)"
+     ],
+     "snapshot": "2026-12-22T16:49:15+00:00"
+    }
+   ]
+  },
+  {
+   "question": "What was peak demand in PJM yesterday?",
+   "text": "**106,183 MWh** – peak demand in PJM on 2026‑12‑21 (Monday, local PJM time).",
+   "refused": false,
+   "verified": true,
+   "results": [
+    {
+     "tool": "query_metrics",
+     "args": {
+      "metrics": [
+       "demand_peak_mwh"
+      ],
+      "regions": [
+       "PJM"
+      ],
+      "start": "2026-12-21",
+      "end": "2026-12-21"
+     },
+     "columns": [
+      "demand_peak_mwh"
+     ],
+     "rows": [
+      {
+       "demand_peak_mwh": 106183.0
+      }
+     ],
+     "units": {
+      "demand_peak_mwh": "MWh"
+     },
+     "summary": {},
+     "sql": "SELECT max(peak_mwh) AS demand_peak_mwh FROM demand WHERE TRUE AND region_code IN ('PJM') AND local_date >= DATE '2026-12-21' AND local_date <= DATE '2026-12-21' LIMIT 101",
+     "query_id": "q_94d7805128",
+     "snapshot": "2026-12-22T16:49:15+00:00",
+     "sources": [
+      "gold.fact_demand_hourly (daily snapshot)"
+     ],
+     "truncated": false,
+     "note": "Dates are local calendar dates in each region's own time zone."
+    }
+   ],
+   "sources": [
+    {
+     "tool": "query_metrics",
+     "query_id": "q_94d7805128",
+     "sql": "SELECT max(peak_mwh) AS demand_peak_mwh FROM demand WHERE TRUE AND region_code IN ('PJM') AND local_date >= DATE '2026-12-21' AND local_date <= DATE '2026-12-21' LIMIT 101",
+     "sources": [
+      "gold.fact_demand_hourly (daily snapshot)"
+     ],
+     "snapshot": "2026-12-22T16:49:15+00:00"
+    }
+   ]
+  },
+  {
+   "question": "Which region's electricity use grew the most from 2024 to 2025?",
+   "text": "**ERCO (Texas) – +5.25 %** (demand grew from 463,272,508 MWh in 2024 to 487,609,299 MWh in 2025).",
+   "refused": false,
+   "verified": true,
+   "results": [
+    {
+     "tool": "query_metrics",
+     "args": {
+      "metrics": "demand_total_mwh",
+      "group_by": "region",
+      "compare_years": [
+       2024,
+       2025
+      ],
+      "order_by": "change_pct",
+      "descending": true
+     },
+     "columns": [
+      "region",
+      "value_2024",
+      "value_2025",
+      "change_abs",
+      "change_pct"
+     ],
+     "rows": [
+      {
+       "region": "ERCO",
+       "value_2024": 463272508.0,
+       "value_2025": 487609299.0,
+       "change_abs": 24336791.0,
+       "change_pct": 5.2532
+      },
+      {
+       "region": "PJM",
+       "value_2024": 813147948.0,
+       "value_2025": 843188327.0,
+       "change_abs": 30040379.0,
+       "change_pct": 3.6943
+      },
+      {
+       "region": "MISO",
+       "value_2024": 644666974.0,
+       "value_2025": 663808721.0,
+       "change_abs": 19141747.0,
+       "change_pct": 2.9692
+      },
+      {
+       "region": "CISO",
+       "value_2024": 224029070.0,
+       "value_2025": 224012353.0,
+       "change_abs": -16717.0,
+       "change_pct": -0.0075
+      },
+      {
+       "region": "NYIS",
+       "value_2024": 150880193.0,
+       "value_2025": 150599221.0,
+       "change_abs": -280972.0,
+       "change_pct": -0.1862
+      }
+     ],
+     "units": {
+      "value_2024": "MWh",
+      "value_2025": "MWh",
+      "change_abs": "MWh",
+      "change_pct": "%"
+     },
+     "summary": {},
+     "sql": "WITH base AS (SELECT region_code AS region, year(local_date) AS yr, sum(total_mwh) AS value FROM demand WHERE TRUE AND year(local_date) IN (2024, 2025) GROUP BY region, yr) SELECT region, v1 AS value_2024, v2 AS value_2025, v2 - v1 AS change_abs, 100 * (v2 / nullif(v1, 0) - 1) AS change_pct FROM (SELECT region, max(value) FILTER (WHERE yr = 2024) AS v1, max(value) FILTER (WHERE yr = 2025) AS v2 FROM base GROUP BY region) ORDER BY change_pct DESC LIMIT 101",
+     "query_id": "q_20bd4d0abd",
+     "snapshot": "2026-12-22T16:49:15+00:00",
+     "sources": [
+      "gold.fact_demand_hourly (daily snapshot)"
+     ],
+     "truncated": false,
+     "note": "Dates are local calendar dates in each region's own time zone."
+    }
+   ],
+   "sources": [
+    {
+     "tool": "query_metrics",
+     "query_id": "q_20bd4d0abd",
+     "sql": "WITH base AS (SELECT region_code AS region, year(local_date) AS yr, sum(total_mwh) AS value FROM demand WHERE TRUE AND year(local_date) IN (2024, 2025) GROUP BY region, yr) SELECT region, v1 AS value_2024, v2 AS value_2025, v2 - v1 AS change_abs, 100 * (v2 / nullif(v1, 0) - 1) AS change_pct FROM (SELECT region, max(value) FILTER (WHERE yr = 2024) AS v1, max(value) FILTER (WHERE yr = 2025) AS v2 FROM base GROUP BY region) ORDER BY change_pct DESC LIMIT 101",
+     "sources": [
+      "gold.fact_demand_hourly (daily snapshot)"
+     ],
+     "snapshot": "2026-12-22T16:49:15+00:00"
+    }
+   ]
+  }
+ ]
+}
