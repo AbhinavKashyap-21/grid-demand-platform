@@ -1,0 +1,50 @@
+/* The Ask page: messages, the question box, example questions and the sources chip. */
+[data-testid="stChatMessage"] {
+  background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r3);
+  padding: var(--s4); margin-bottom: var(--s3); gap: var(--s3); color: var(--ink);
+}
+[data-testid="stChatMessage"] p, [data-testid="stChatMessage"] li, [data-testid="stChatMessage"] td, [data-testid="stChatMessage"] th {
+  color: var(--ink); font-size: var(--t3); line-height: 1.6;
+}
+[data-testid="stChatMessage"] p { margin: 0 0 var(--s2); }
+[data-testid="stChatMessage"] table { border-collapse: collapse; font-variant-numeric: tabular-nums; margin: var(--s2) 0; }
+[data-testid="stChatMessage"] th, [data-testid="stChatMessage"] td { border: 1px solid var(--rule); padding: var(--s1) var(--s3); text-align: right; background: transparent; }
+[data-testid="stChatMessage"] th:first-child, [data-testid="stChatMessage"] td:first-child { text-align: left; }
+[data-testid="stChatMessage"] th { color: var(--muted); font-weight: 600; font-size: var(--t2); }
+[data-testid="stText"], [data-testid="stText"] * { color: var(--ink); font-family: var(--font); font-size: var(--t3); line-height: 1.6; white-space: pre-wrap; }
+[data-testid^="stChatMessageAvatar"] { background: var(--accent-soft); color: var(--accent); border-radius: var(--r2); }
+[data-testid^="stChatMessageAvatar"] span, [data-testid^="stChatMessageAvatar"] svg { color: var(--accent); fill: var(--accent); }
+[data-testid="stChatMessage"] [data-testid="stExpander"] { margin-top: var(--s2); }
+[data-testid="stChatMessage"] [data-testid="stCode"] pre, [data-testid="stChatMessage"] code { background: var(--page); color: var(--ink); font-size: var(--t2); }
+[data-testid="stStatusWidget"], [data-testid="stStatus"] details { background: transparent; border-color: var(--rule); border-radius: var(--r2); }
+[data-testid="stStatus"] summary, [data-testid="stStatus"] summary p, [data-testid="stStatus"] summary span { color: var(--muted); font-size: var(--t2); }
+
+/* The question box stays at the bottom, in the page's own colours. */
+[data-testid="stBottom"], [data-testid="stBottom"] > div { background: var(--page); }
+[data-testid="stChatInput"] { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r3); }
+[data-testid="stChatInput"] > div, [data-testid="stChatInput"] [data-baseweb] { background: transparent; border-color: transparent; }
+[data-testid="stChatInput"] textarea { color: var(--ink); background: transparent; font-size: var(--t3); }
+[data-testid="stChatInput"] textarea::placeholder { color: var(--muted); opacity: 1; }
+[data-testid="stChatInput"]:focus-within { border-color: var(--accent); }
+[data-testid="stChatInputSubmitButton"] { color: var(--accent); }
+[data-testid="stChatInputSubmitButton"]:disabled { color: var(--axis); }
+
+/* Example questions: full-width buttons that wrap, so they read on a phone. */
+.st-key-examples { gap: var(--s2); max-width: 760px; }
+.st-key-examples button { justify-content: flex-start; text-align: left; height: auto; min-height: 44px; padding: var(--s2) var(--s4); }
+.st-key-examples button p { white-space: normal; text-align: left; font-size: var(--t3); }
+
+/* What the answer drew on: one chip per source, then the query behind it. */
+.src-chips { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; margin-top: var(--s2); }
+.src-chip {
+  display: inline-flex; align-items: center; gap: var(--s1); padding: 2px var(--s3); border: 1px solid var(--rule);
+  border-radius: 999px; background: var(--page); color: var(--muted); font-size: var(--t2); font-variant-numeric: tabular-nums;
+}
+.src-chip b { color: var(--ink); font-weight: 600; }
+.note-line { color: var(--muted); font-size: var(--t2); margin: 0; }
+
+@media (max-width: 640px) {
+  [data-testid="stMainBlockContainer"] { padding-inline: var(--s3); }
+  [data-testid="stChatMessage"] { padding: var(--s3); }
+  [data-testid="stChatMessage"] table { display: block; overflow-x: auto; max-width: 100%; }
+}

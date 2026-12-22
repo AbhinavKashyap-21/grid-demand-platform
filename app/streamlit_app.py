@@ -15,7 +15,7 @@ sys.path[:0] = [str(ROOT / "src"), str(ROOT / "app")]
 
 import theme  # noqa: E402
 import ui  # noqa: E402
-from views import accuracy, forecast, health, history, overview  # noqa: E402
+from views import accuracy, chat, forecast, health, history, overview  # noqa: E402
 
 from grid.dashboard import newest_demand, stale_regions  # noqa: E402
 
@@ -37,6 +37,7 @@ def main() -> None:
         "history": st.Page(history.page, title="History", url_path="history"),
         "accuracy": st.Page(accuracy.page, title="Accuracy", url_path="accuracy"),
         "health": st.Page(health.page, title="Data health", url_path="health"),
+        "ask": st.Page(chat.page, title="Ask", url_path="ask"),
     }
     ui.PAGES.update(pages)
     current = st.navigation(list(pages.values()), position="top")
