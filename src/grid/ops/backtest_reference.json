@@ -1,0 +1,4 @@
+{
+  "about": "WAPE of the next-day model per region in the 12-month backtest ending 2026-11 (python scripts/backtest.py --last-month 2026-11). The watchdog alerts when the last 14 days run above 1.5 times these.",
+  "wape_pct": {"CISO": 5.02, "ERCO": 3.79, "MISO": 3.63, "NYIS": 4.48, "PJM": 4.15}
+}

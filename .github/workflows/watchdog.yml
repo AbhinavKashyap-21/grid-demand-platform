@@ -1,0 +1,30 @@
+# The outside check, five minutes after the 15:00 UTC deadline. It runs here, not in Databricks, because a
+# stopped workspace cannot report its own failure. It reads GitHub Actions and the public snapshot release
+# as a stranger would, so it needs no Databricks credential, and it opens, updates or closes one issue for
+# each problem (GitHub emails the issues it opens). Set the repository variable PUBLIC_APP_URL to have it
+# ask the public app whether it is up. What it checks is described in docs/runbooks/README.md.
+name: watchdog
+on:
+  schedule:
+    - cron: "5 15 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  issues: write
+concurrency: watchdog
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: src
+      GH_TOKEN: ${{ github.token }}
+      PUBLIC_APP_URL: ${{ vars.PUBLIC_APP_URL }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: pip install pandas==2.3.3 pyarrow
+      - run: python scripts/watchdog.py

@@ -171,3 +171,55 @@ def test_a_folder_without_a_manifest_is_never_published(folder):
     fill(folder)
     done = run_publish("--folder", str(folder), "--repo", "owner/name", "--dry-run")
     assert done.returncode != 0 and "no valid manifest" in done.stderr
+
+
+# ---- the warehouse, as a machine with no login of its own meets it ----
+
+
+def fake_api(replies):
+    calls = []
+
+    def api(method, path, body=None):
+        calls.append((method, path))
+        return replies.pop(0)
+
+    return api, calls
+
+
+def done(rows, state="SUCCEEDED"):
+    return {
+        "statement_id": "s1",
+        "status": {"state": state},
+        "manifest": {"schema": {"columns": [{"name": "n"}]}, "total_row_count": len(rows)},
+        "result": {"data_array": rows},
+    }
+
+
+def test_a_query_waits_for_a_warehouse_that_is_still_starting(monkeypatch):
+    import warehouse
+
+    starting = [done([], "PENDING"), done([], "RUNNING"), done([["1"]])]
+    api, calls = fake_api([{"warehouses": [{"id": "w1"}]}, *starting])
+    monkeypatch.setattr(warehouse, "api", api)
+    napped = []
+    frame = warehouse.query("SELECT 1", sleep=napped.append)
+    assert frame["n"].tolist() == ["1"] and napped == [5, 5]
+    assert calls[-1] == ("get", "/api/2.0/sql/statements/s1")
+
+
+def test_a_query_that_never_starts_gives_up_with_what_the_api_said(monkeypatch):
+    import warehouse
+
+    api, _ = fake_api([{"warehouses": [{"id": "w1"}]}, *[done([], "PENDING") for _ in range(100)]])
+    monkeypatch.setattr(warehouse, "api", api)
+    with pytest.raises(RuntimeError, match="did not finish.*PENDING"):
+        warehouse.query("SELECT 1", sleep=lambda seconds: None)
+
+
+def test_an_identity_that_sees_no_warehouse_is_told_what_it_lacks(monkeypatch):
+    import warehouse
+
+    api, _ = fake_api([{}])
+    monkeypatch.setattr(warehouse, "api", api)
+    with pytest.raises(RuntimeError, match="Can use"):
+        warehouse.query("SELECT 1")
