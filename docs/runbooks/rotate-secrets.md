@@ -24,7 +24,8 @@ The watchdog holds none of them. It reads GitHub and the public release only.
 ## To rotate one
 
 1. In the workspace: **Settings**, **Identity and access**, **Service principals**, open the identity, **Secrets**,
-   **Generate secret**. Copy the value once; it is not shown again. Keep the old secret until step 4.
+   **Generate secret** (the labels may differ a little). Copy the value once; it is not shown again. Keep the old
+   secret until step 4.
 2. Set the new value where it is used. For GitHub, in a terminal, and paste when asked:
 
        gh secret set SNAPSHOT_CLIENT_SECRET --env dev --repo AbhinavKashyap-21/grid-demand-platform

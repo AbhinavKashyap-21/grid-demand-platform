@@ -17,12 +17,12 @@ the next run reads the last 14 days again and fills the gap.
 | Step | Likely cause | What the log shows |
 |---|---|---|
 | `python -m grid.extract` | EIA throttled or down, the key is wrong or expired, or Open-Meteo failed | `... failed after 5 retries: HTTP 429` (throttled) or `HTTP 5xx` (down), or `... returned HTTP 403` (the key) |
-| `python -m grid.extract.start grid-daily` | the Databricks job failed, or the workspace is stopped or out of quota | the job's state and a link to the run in the workspace |
-| the job could not start | `sp-extract` secret expired or revoked | 401 or 403 from `/oidc/v1/token` |
+| `python -m grid.extract.start grid-daily` | the Databricks job ended badly: a task failed, or the workspace is stopped or out of quota | `started grid-daily, run <id>`, then `result: FAILED`, or `TIMED_OUT` if it took over an hour |
+| the same step, before the job starts | `sp-extract`'s secret is expired or revoked, or the bundle is not deployed | an HTTP error from `/oidc/v1/token`, or `expected one job named grid-daily, found 0` |
 
-3. If the Databricks job failed, open its run (the link is in the log) and read which task: `ingest`, `gate` or
-   `forecast`. The gate and forecast tasks run even when ingest fails, so a failure there is a real fault, not a
-   cascade.
+3. If the Databricks job failed, open its run: use the run id from the log in the workspace (Jobs and pipelines,
+   `grid-daily`, Runs), or `databricks jobs get-run <id>`. Read which task failed: `ingest`, `gate` or `forecast`.
+   The gate and forecast tasks run even when ingest fails, so a failure there is a real fault, not a cascade.
 
 ## Fix
 
