@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+/*CSS*/
+.tools { display: flex; justify-content: flex-end; margin-bottom: var(--s2); }
+.wrap { border: 1px solid var(--rule); border-radius: var(--r2); background: var(--surface); overflow: auto; max-height: calc(100vh - 40px); }
+table { width: 100%; border-collapse: collapse; font-size: var(--t3); font-variant-numeric: tabular-nums; }
+th { position: sticky; top: 0; z-index: 1; background: var(--surface); border-bottom: 1px solid var(--rule); font-weight: 500; color: var(--muted); }
+th button { font: inherit; font-size: var(--t2); color: inherit; background: none; border: 0; width: 100%; text-align: inherit; padding: var(--s2) var(--s3); cursor: pointer; white-space: nowrap; }
+th button:hover { color: var(--ink); }
+th button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+td { padding: var(--s2) var(--s3); border-top: 1px solid var(--rule); white-space: nowrap; }
+tbody tr:hover { background: var(--hover); }
+.num { text-align: right; }
+.bar { display: inline-block; height: 8px; margin-right: var(--s2); border-radius: 2px; background: var(--accent); }
+@media (max-width: 520px) {
+  table, th button { font-size: var(--t1); }
+  th button, td { padding-inline: var(--s2); }
+}
+</style>
+</head>
+<body>
+<div class="tools"><span class="export"><button type="button" id="csv">Download CSV</button></span></div>
+<div class="wrap" tabindex="0"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+<script>
+/*COMMON*/
+
+const numeric = DATA.columns.map((_, c) => DATA.raw.every((row) => row[c] === null || typeof row[c] === "number"));
+const longest = matchMedia("(max-width: 520px)").matches ? 28 : 120;
+let order = DATA.rows.map((_, i) => i);
+let sorted = { column: -1, way: 1 };
+const biggest = DATA.bar == null ? 0 : Math.max(...DATA.raw.map((row) => row[DATA.bar] || 0), 1);
+
+function fill() {
+  const body = $("#body");
+  body.replaceChildren();
+  for (const i of order) {
+    const tr = body.insertRow();
+    DATA.rows[i].forEach((text, c) => {
+      const td = tr.insertCell();
+      if (numeric[c]) td.className = "num";
+      if (c === DATA.bar) {
+        const bar = document.createElement("span");
+        bar.className = "bar";
+        bar.style.width = `${Math.max((DATA.raw[i][c] / biggest) * longest, 2)}px`;
+        td.appendChild(bar);
+        td.className = "";
+      }
+      td.appendChild(document.createTextNode(text));
+    });
+  }
+}
+
+DATA.columns.forEach((name, c) => {
+  const th = document.createElement("th");
+  if (numeric[c] && c !== DATA.bar) th.className = "num";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = name;
+  button.addEventListener("click", () => {
+    sorted = { column: c, way: sorted.column === c ? -sorted.way : 1 };
+    order.sort((a, b) => {
+      const [x, y] = [DATA.raw[a][c], DATA.raw[b][c]];
+      if (x === y) return 0;
+      if (x === null) return 1;
+      if (y === null) return -1;
+      return (x < y ? -1 : 1) * sorted.way;
+    });
+    [...$("#head").children].forEach((cell, i) => {
+      cell.setAttribute("aria-sort", i === c ? (sorted.way > 0 ? "ascending" : "descending") : "none");
+      cell.firstChild.textContent = DATA.columns[i] + (i === c ? (sorted.way > 0 ? " \u25b2" : " \u25bc") : "");
+    });
+    fill();
+  });
+  th.appendChild(button);
+  $("#head").appendChild(th);
+});
+fill();
+$("#csv").addEventListener("click", () => saveCsv(`${DATA.name}.csv`, [DATA.columns, ...DATA.raw]));
+</script>
+</body>
+</html>

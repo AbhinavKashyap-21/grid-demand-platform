@@ -1,11 +1,16 @@
 """Gold: the star schema read by people, dashboards and the assistant."""
 
 import csv
+import sys
 
 from pyspark import pipelines as dp
 from pyspark.sql import Window
 from pyspark.sql import functions as F
 from pyspark.sql.utils import AnalysisException
+
+sys.path.append(spark.conf.get("grid.source_path"))
+
+from grid.quality import far_from_usual, single_hour_glitch  # noqa: E402
 
 CATALOG = spark.conf.get("grid.catalog")
 PREFIX = spark.conf.get("grid.schema_prefix", "")
@@ -95,8 +100,19 @@ def fact_demand_hourly():
         .orderBy(F.unix_timestamp("ts_utc"))
         .rangeBetween(-28 * 86400, -1)
     )
-    median = F.percentile_approx("D", 0.5).over(past_28_days)
-    flag = F.when((F.col("D") < 0.5 * median) | (F.col("D") > 1.6 * median), "suspect").otherwise("ok")
+    rows = rows.withColumn("usual", F.percentile_approx("D", 0.5).over(past_28_days))
+    rows = rows.withColumn("gap", F.abs(F.col("D") / F.col("usual") - 1))
+
+    def neighbour(column, seconds):
+        """The value exactly that many seconds away, or null when that hour is missing."""
+        hour = Window.partitionBy("region_code").orderBy(F.unix_timestamp("ts_utc"))
+        return F.max(column).over(hour.rangeBetween(seconds, seconds))
+
+    glitch = single_hour_glitch(
+        F.col("D"), neighbour("D", -3600), neighbour("D", 3600),
+        F.col("gap"), neighbour("gap", -3600), neighbour("gap", 3600),
+    )
+    flag = F.when(far_from_usual(F.col("D"), F.col("usual")) | glitch, "suspect").otherwise("ok")
     return rows.withColumn("flag", flag).select(
         said("region_code", "region_code", "Grid region, see dim_region"),
         said("ts_utc", "ts_utc", "Start of the hour, UTC"),
@@ -110,7 +126,8 @@ def fact_demand_hourly():
         said("relative_humidity_pct", "relative_humidity_pct", "Weighted humidity forecast, percent"),
         said("wind_speed_kmh", "wind_speed_kmh", "Weighted wind speed forecast, km/h"),
         said("solar_radiation_wm2", "solar_radiation_wm2", "Weighted solar radiation forecast, W/m2"),
-        said("flag", "quality_flag", "suspect when demand is far from its 28-day median for that hour"),
+        said("flag", "quality_flag",
+             "suspect when far from that hour's 28-day median, or a one-hour jump from both neighbours"),
     )
 
 

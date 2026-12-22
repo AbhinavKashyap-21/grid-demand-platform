@@ -17,3 +17,4 @@ resources:
         grid.catalog: ${var.catalog}
         grid.schema_prefix: ${var.schema_prefix}
         grid.seed_path: ${workspace.file_path}/seeds
+        grid.source_path: ${workspace.file_path}/src

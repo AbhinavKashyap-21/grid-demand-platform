@@ -1,0 +1,27 @@
+/* Small pieces used both on the Streamlit page and inside the hand-built parts. */
+.accent { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.chip {
+  display: inline-flex; align-items: center; gap: var(--s2); padding: 3px var(--s3); border-radius: 999px;
+  font-size: var(--t2); line-height: 1.5; border: 1px solid var(--rule); color: var(--muted);
+}
+.stage .chip { border-color: var(--stage-rule); color: var(--stage-muted); background: var(--stage-chip); }
+.chip.empty, .stage .chip.empty { border-style: dashed; border-color: var(--axis); }
+.stage .chip.risk { border-color: var(--sun); color: var(--sun); font-weight: 600; }
+.chip.risk { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); font-weight: 600; }
+
+.info {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px;
+  margin-left: 5px; border-radius: 50%; border: 1px solid currentColor; font: 600 10px/1 var(--font);
+  text-transform: none; cursor: help; vertical-align: 1px;
+}
+.info::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 0; z-index: 5;
+  width: max-content; max-width: 230px; padding: var(--s2) var(--s3); border-radius: var(--r2);
+  border: 1px solid var(--rule); background: var(--tip); color: var(--ink); text-align: left; white-space: normal;
+  font: 400 var(--t2)/1.45 var(--font); box-shadow: 0 6px 20px rgb(4 10 26 / 0.35); display: none;
+}
+.info:hover::after, .info:focus::after { display: block; }  /* focus, so that a tap opens it */
+.info.below::after { bottom: auto; top: calc(100% + 8px); }
+.info.left::after { left: auto; right: -8px; translate: 0 0; }
+

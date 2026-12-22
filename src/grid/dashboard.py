@@ -114,3 +114,228 @@ def forecast_window(forecast: pd.DataFrame, recent: pd.DataFrame, region: str, d
         "actual": _whole(frame["demand_mwh"]), "operator": _whole(frame["operator_forecast_mwh"]),
         "p10": _whole(frame["p10_mwh"]), "p50": _whole(frame["p50_mwh"]), "p90": _whole(frame["p90_mwh"]),
     }
+
+
+# The calculations behind the newer features. Those above are unchanged.
+
+NEAR_RECORD_PCT = 3.0  # a forecast peak this close to the 12-month high earns the "Near record" badge
+COMPLETE_HOURS = 23  # a day needs this many hours of demand to be compared with others
+RENEWABLE = ("Wind", "Solar", "Hydro")
+RISK_LABELS = {"near": "Near record", "upper": "Upper range above last year's high"}
+
+
+def signed_pct(value: float) -> str:
+    """A percentage with its sign, using a true minus."""
+    return f"{'+' if value >= 0 else '−'}{abs(value):.1f}%"
+
+
+def age(then: pd.Timestamp, now: pd.Timestamp) -> str:
+    minutes = max(int((now - then).total_seconds() // 60), 0)
+    if minutes < 60:
+        return f"{minutes} min ago"
+    if minutes < 48 * 60:
+        return f"{minutes // 60} h ago"
+    return f"{minutes // (24 * 60)} days ago"
+
+
+def peak_risk(table: pd.DataFrame, daily: pd.DataFrame) -> dict[str, dict]:
+    """For each row of `overview`, how its forecast peak compares with the highest peaks seen."""
+    out = {}
+    for row in table.itertuples():
+        past = daily[(daily["region_code"] == row.region_code) & (daily["hours"] >= COMPLETE_HOURS)
+                     & (daily["local_date"] < row.day)]
+        year = past[past["local_date"] >= row.day - pd.Timedelta(days=365)]
+        if year.empty:
+            out[row.region_code] = {"level": "unknown"}
+            continue
+        high = float(year["peak_mwh"].max())
+        if row.peak_mwh >= high * (1 - NEAR_RECORD_PCT / 100):
+            level = "near"
+        elif pd.notna(row.high_mwh) and row.high_mwh > high:
+            level = "upper"
+        else:
+            level = "normal"
+        out[row.region_code] = {"level": level, "year_high": high, "all_time": float(past["peak_mwh"].max()),
+                                "below_pct": 100 * (1 - row.peak_mwh / high)}
+    return out
+
+
+def biggest_gap(model: list, operator: list) -> tuple[int, float] | None:
+    """Where this model and the grid operator differ most, as (position, percent of the operator's)."""
+    both = [(i, 100 * (m - o) / o) for i, (m, o) in enumerate(zip(model, operator, strict=True))
+            if m is not None and o]
+    return max(both, key=lambda pair: abs(pair[1])) if both else None
+
+
+def comparisons(recent: pd.DataFrame, region: str, zone: str, day: pd.Timestamp,
+                hours: pd.Series) -> list[dict]:
+    """Earlier actual demand laid over the forecast day, matched by local clock hour.
+
+    `hours` are the forecast day's UTC hours. A comparison whose day is not fully loaded has no values.
+    """
+    rows = recent[(recent["region_code"] == region) & recent["demand_mwh"].notna()]
+    local = rows["ts_utc"].dt.tz_convert(zone)
+    seen = pd.DataFrame({"date": local.dt.date, "hour": local.dt.hour, "demand": rows["demand_mwh"]})
+    counts = seen.groupby("date").size()
+    full = sorted(d for d in counts[counts >= COMPLETE_HOURS].index if d < day.date())
+    wanted = hours.dt.tz_convert(zone).dt.hour
+    out = []
+    for key, label, ref in (
+        ("yesterday", "Yesterday", full[-1] if full else None),
+        ("week", "Same weekday last week", (day - pd.Timedelta(days=7)).date()),
+        ("year", "Same date last year", (day - pd.DateOffset(years=1)).date()),
+    ):
+        values = None
+        if ref in full:
+            by_hour = seen[seen["date"] == ref].groupby("hour")["demand"].mean()
+            values = _whole(wanted.map(by_hour))
+        out.append({"key": key, "label": label, "day": ref, "values": values})
+    return out
+
+
+def replay_days(forecast: pd.DataFrame, recent: pd.DataFrame, region: str) -> list[pd.Timestamp]:
+    """Days with a stored forecast and actual demand for every one of its hours, newest first."""
+    ours = forecast[forecast["region_code"] == region]
+    known = recent.loc[(recent["region_code"] == region) & recent["demand_mwh"].notna(), "ts_utc"]
+    return sorted((day for day, rows in ours.groupby("local_date") if rows["ts_utc"].isin(known).all()),
+                  reverse=True)
+
+
+def day_error(forecast: pd.DataFrame, recent: pd.DataFrame, region: str, day: pd.Timestamp) -> dict:
+    ours = forecast[(forecast["region_code"] == region) & (forecast["local_date"] == day)]
+    seen = recent.loc[recent["region_code"] == region, ["ts_utc", "demand_mwh"]]
+    rows = ours.merge(seen, on="ts_utc").dropna(subset=["demand_mwh", "p50_mwh"])
+    ranged = rows.dropna(subset=["p10_mwh", "p90_mwh"])
+    inside = ranged["demand_mwh"].between(ranged["p10_mwh"], ranged["p90_mwh"]).sum()
+    return {"wape_pct": 100 * (rows["p50_mwh"] - rows["demand_mwh"]).abs().sum() / rows["demand_mwh"].sum(),
+            "inside": int(inside), "ranged": len(ranged), "hours": len(rows)}
+
+
+def rolling_average(daily: pd.DataFrame, days: int = 7) -> pd.Series:
+    """The average daily peak over the last `days` calendar days, for one region's sorted days."""
+    peaks = daily.set_index("local_date")["peak_mwh"]
+    return peaks.rolling(f"{days}D", min_periods=(days + 1) // 2).mean()
+
+
+def season_rank(daily: pd.DataFrame) -> dict | None:
+    """Where one region's latest daily peak stands against the same calendar week of earlier years."""
+    rows = daily[daily["hours"] >= COMPLETE_HOURS].sort_values("local_date")
+    if rows.empty:
+        return None
+    iso = rows["local_date"].dt.isocalendar()
+    latest = rows.iloc[-1]
+    year, week = int(iso["year"].iloc[-1]), int(iso["week"].iloc[-1])
+    earlier = rows[(iso["week"] == week) & (iso["year"] < year)]
+    highs = earlier.groupby(iso.loc[earlier.index, "year"])["peak_mwh"].max()
+    if highs.empty:
+        return None
+    return {"day": latest["local_date"], "peak": float(latest["peak_mwh"]), "week": week, "year": year,
+            "highs": {int(y): float(v) for y, v in highs.items()},
+            "rank": 1 + int((highs > latest["peak_mwh"]).sum()), "of": len(highs) + 1}
+
+
+def renewable_share(mix: pd.DataFrame) -> pd.Series:
+    """Wind, solar and hydro as a percentage of all positive generation, per month of `generation_mix`."""
+    made = mix.assign(mwh=mix["mwh"].clip(lower=0))
+    total = made.groupby("month")["mwh"].sum()
+    green = made[made["fuel"].isin(RENEWABLE)].groupby("month")["mwh"].sum()
+    return 100 * green.reindex(total.index, fill_value=0) / total
+
+
+def takeaway(summary: pd.DataFrame, names: dict[str, str]) -> str:
+    """One sentence on who beats the two simple copies of earlier demand."""
+    wide = summary.pivot(index="region_code", columns="source", values="wape_pct")
+    sentences = []
+    for source, label in (("operator", "The grid operator"), ("model", "This model")):
+        if source not in wide or not {"naive_48h", "naive_168h"} <= set(wide):
+            continue
+        rows = wide.dropna(subset=[source, "naive_48h", "naive_168h"])
+        if rows.empty:
+            continue
+        wins = rows[source] < rows[["naive_48h", "naive_168h"]].min(axis=1)
+        lost = [names[code] for code in names if code in wins.index and not wins[code]]
+        if not lost:
+            sentences.append(f"{label} beats both simple baselines in every region.")
+        else:
+            sentences.append(f"{label} beats both simple baselines in {int(wins.sum())} of {len(wins)} "
+                             f"regions; not in {', '.join(lost)}.")
+    return " ".join(sentences)
+
+
+def _wape(rows: pd.DataFrame, by: list) -> pd.DataFrame:
+    grouped = rows.groupby(by, as_index=False)[["abs_error_mwh", "actual_mwh"]].sum()
+    grouped["wape_pct"] = 100 * grouped["abs_error_mwh"] / grouped["actual_mwh"]
+    return grouped
+
+
+def weekday_error(accuracy: pd.DataFrame, region: str, since: pd.Timestamp) -> pd.DataFrame:
+    rows = accuracy[(accuracy["region_code"] == region) & (accuracy["local_date"] >= since)]
+    return _wape(rows.assign(weekday=rows["local_date"].dt.weekday), ["source", "weekday"])
+
+
+def rolling_error(accuracy: pd.DataFrame, region: str, since: pd.Timestamp, days: int = 7) -> pd.DataFrame:
+    """WAPE over the `days` calendar days ending on each date, per source."""
+    rows = accuracy[(accuracy["region_code"] == region)
+                    & (accuracy["local_date"] >= since - pd.Timedelta(days=days - 1))]
+    out = []
+    for source, part in rows.groupby("source"):
+        sums = (part.set_index("local_date").sort_index()[["abs_error_mwh", "actual_mwh"]]
+                .rolling(f"{days}D").sum())
+        sums = sums[sums.index >= since]
+        out.append(pd.DataFrame({"source": source, "local_date": sums.index,
+                                 "wape_pct": 100 * sums["abs_error_mwh"] / sums["actual_mwh"]}))
+    columns = ["source", "local_date", "wape_pct"]
+    return pd.concat(out, ignore_index=True) if out else pd.DataFrame(columns=columns)
+
+
+def worst_days(accuracy: pd.DataFrame, region: str, source: str, since: pd.Timestamp,
+               count: int = 5) -> pd.DataFrame:
+    rows = accuracy[(accuracy["region_code"] == region) & (accuracy["source"] == source)
+                    & (accuracy["local_date"] >= since)]
+    rows = rows.assign(wape_pct=100 * rows["abs_error_mwh"] / rows["actual_mwh"])
+    return rows.nlargest(count, "wape_pct")
+
+
+def daily_health(recent: pd.DataFrame, region: str, zone: str) -> pd.DataFrame:
+    """Hours with demand and hours marked suspect, per local day of the loaded window.
+
+    The first day is cut off by the window and the last is still running; both are marked partial.
+    """
+    rows = recent[(recent["region_code"] == region) & recent["demand_mwh"].notna()]
+    if rows.empty:
+        return pd.DataFrame(columns=["date", "hours", "suspect", "partial"])
+    dates = rows["ts_utc"].dt.tz_convert(zone).dt.date
+    seen = pd.DataFrame({"date": dates, "suspect": rows["quality_flag"] == "suspect"})
+    days = seen.groupby("date").agg(hours=("suspect", "size"), suspect=("suspect", "sum"))
+    every = [d.date() for d in pd.date_range(dates.min(), dates.max(), freq="D")]
+    days = days.reindex(every, fill_value=0).rename_axis("date").reset_index()
+    days["partial"] = False
+    days.loc[[0, len(days) - 1], "partial"] = True
+    return days
+
+
+def daily_summary(regions: list[dict], gap: dict | None) -> list[str]:
+    """Two or three plain sentences about tomorrow, written from the figures alone.
+
+    Each region has `name`, `change` (percent, or None) and `risk`. `gap` is the largest difference
+    between this model and a grid operator, with `name`, `time` and `pct`.
+    """
+    sentences = []
+    known = [r for r in regions if r["change"] is not None]
+    if known:
+        far = max(known, key=lambda r: abs(r["change"]))
+        side = "above" if far["change"] >= 0 else "below"
+        sentences.append(f"{far['name']} is furthest from normal, with a peak {abs(far['change']):.1f}% "
+                         f"{side} its 28-day average.")
+    flagged = [r["name"] for r in regions if r["risk"] in RISK_LABELS]
+    if flagged:
+        verb = "is" if len(flagged) == 1 else "are"
+        sentences.append(f"{', '.join(flagged)} {verb} forecast close to or above the highest peak of the "
+                         "past year.")
+    else:
+        sentences.append("No region is forecast near its highest peak of the past year.")
+    if gap:
+        side = "higher" if gap["pct"] >= 0 else "lower"
+        sentences.append(f"The biggest disagreement with a grid operator is {gap['name']} at {gap['time']}, "
+                         f"where this model is {abs(gap['pct']):.1f}% {side}.")
+    return sentences
