@@ -43,15 +43,13 @@ At share.streamlit.io, sign in with GitHub and create an app with:
 | Field | Value |
 |---|---|
 | Repository | `AbhinavKashyap-21/grid-demand-platform` |
-| Branch | `phase-6-release` until pull requests 5, 6 and 7 are merged into `main`, then `main` |
+| Branch | `main` |
 | Main file path | `app/streamlit_app.py` |
 | Python version (Advanced settings) | 3.12 (it cannot be changed after deploying without deleting the app) |
 | Secrets (Advanced settings) | `GRID_PUBLIC = "1"` |
 
-`main` does not have the public mode yet (the snapshot download, the recorded answers), so an app deployed from it
-would find no data. Either merge 5, 6 and 7 first and deploy from `main`, or deploy from `phase-6-release` now. The
-docs do not say whether a deployed app's branch can be changed in place; if its settings (the app's menu on
-share.streamlit.io, then Settings) do not offer it, delete the app and create it again from `main`.
+`main` has the public mode (the snapshot download, the recorded answers): pull requests 5, 6 and 7 were merged on
+22 December 2026.
 
 Dependencies come from `app/requirements.txt`: Community Cloud looks in the folder of the main file first. If the
 first build fails, its log names the package.
