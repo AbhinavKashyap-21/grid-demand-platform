@@ -14,11 +14,11 @@ show gaps. The Data health page lists them by reason.
 Look at a few of the set-aside rows themselves in the workspace (`grid_dev.silver.quarantine`, then the matching
 file in the landing volume) before deciding whether the rule or the data is wrong.
 
-| Reason | Likely cause |
+| Reason in `silver.quarantine` | Likely cause |
 |---|---|
-| `value is not a number` | the source sent text where a number should be (a revision notice, a blank) |
-| `demand is not above zero` | a zero or negative hour from the source |
-| `key is present and valid` or `unknown ...` | a new region or fuel code, or a changed format |
+| `value is not a number`, `fuel value is not a number` | the source sent text where a number should be (a blank, a revision notice) |
+| `demand is not above zero` | a zero or negative demand hour from the source |
+| `missing key`, `unknown region`, `unknown metric` | a new region or metric code, or a changed format |
 
 ## Fix
 
@@ -33,5 +33,7 @@ file in the landing volume) before deciding whether the rule or the data is wron
 
 The first query shows the reasons falling; after the next snapshot the share is under 1%.
 
-The check uses demand hours as its base and the pipeline's own gate counts every silver row, so the two percentages
-differ a little. The gate is the one that blocks a forecast.
+The 1% is the number of quarantined rows against the number of demand rows in the published snapshot. Nothing is
+blocked at 1%: quarantined rows are simply left out of silver and gold, so the alert is a sign that the source or a
+rule has changed. The rules that do block a forecast are listed in [fallback-used](fallback-used.md), and they have
+their own alert.

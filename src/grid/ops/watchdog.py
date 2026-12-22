@@ -207,8 +207,8 @@ def check_forecast(forecast: pd.DataFrame, zones: dict[str, str], now: datetime)
 
 
 def check_quarantine(quarantine: pd.DataFrame, demand_daily: pd.DataFrame) -> list[Finding]:
-    """Rows set aside against rows kept. The pipeline's own gate counts every silver row and is the one
-    that blocks a forecast; this puts the same question to the published tables, with demand hours as base."""
+    """Rows set aside against rows kept, as the published tables show them, with demand hours as the base.
+    Nothing is blocked at this limit: the gate's blocking rules have their own alert (a fallback forecast)."""
     set_aside, kept = int(quarantine["rows"].sum()), int(demand_daily["hours"].sum())
     total = set_aside + kept
     share = 100 * set_aside / total if total else 0.0

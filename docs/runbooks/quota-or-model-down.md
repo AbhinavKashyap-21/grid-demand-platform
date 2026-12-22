@@ -9,8 +9,9 @@ On the Ask page a live question gets a polite message, and the five examples fal
 ## Check
 
 1. Open the workspace and read the usage or quota message it shows. On Free Edition that is the only meter.
-2. Is it one thing or everything? The daily job and the warehouse use the same daily compute allowance. The model
-   endpoint is a shared pay-per-token endpoint with its own limits, so it can fail while compute is fine.
+2. Is it one thing or everything? The daily job and the warehouse are compute, which the quota stops for the
+   day. The model endpoint is a shared pay-per-token endpoint with its own limits, so it can fail while compute
+   is fine, and the other way round.
 3. Try the endpoint the way the app does, from a machine signed in to Databricks: ask a question on the Ask page. If
    it fails there as well, the endpoint is the problem, not the public host.
 

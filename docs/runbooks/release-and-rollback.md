@@ -30,7 +30,9 @@ Before each release, in this order:
        git push origin v0.1.0
        gh release create v0.1.0 --title "v0.1.0" --notes "What changed, in a few lines"
 
-   The release called `snapshot` is not a version: it is the data, replaced every day. Never tag it.
+   The release called `snapshot` is not a version: it is the data, replaced every day, and its tag is only a
+   name for it (GitHub makes the tag when the first snapshot is published). Version tags such as `v0.1.0` are
+   separate and are the ones to roll back to.
 
 ## Roll back code
 
