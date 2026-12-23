@@ -21,6 +21,9 @@ resources:
           privileges:
             [USE_SCHEMA, SELECT, MODIFY, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, CREATE_MODEL,
              CREATE_FUNCTION]
+        # The public snapshot is built from here, so this identity only reads.
+        - principal: ${var.snapshot_sp_id}
+          privileges: [USE_SCHEMA, SELECT]
     gold:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}gold
@@ -29,6 +32,9 @@ resources:
           privileges:
             [USE_SCHEMA, SELECT, MODIFY, CREATE_TABLE, CREATE_MATERIALIZED_VIEW, CREATE_MODEL,
              CREATE_FUNCTION]
+        # The public snapshot is built from here, so this identity only reads.
+        - principal: ${var.snapshot_sp_id}
+          privileges: [USE_SCHEMA, SELECT]
     ml:
       catalog_name: ${var.catalog}
       name: ${var.schema_prefix}ml

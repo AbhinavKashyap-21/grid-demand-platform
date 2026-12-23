@@ -22,6 +22,10 @@ variables:
     description: Application ID of sp-deploy, which must keep managing the daily job whoever deploys
     lookup:
       service_principal: sp-deploy
+  snapshot_sp_id:
+    description: Application ID of sp-snapshot, which reads the tables the public snapshot is built from
+    lookup:
+      service_principal: sp-snapshot
 
 targets:
   dev:
