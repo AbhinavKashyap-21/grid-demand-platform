@@ -65,14 +65,15 @@ The held-out questions were run once, after the code was final, so that column i
 ## How it works
 
 ```mermaid
-flowchart LR
-    SRC[("<b>Public data</b><br/>EIA demand and fuel<br/>Open-Meteo weather")] -- "daily, by<br/>GitHub Actions" --> C
+%%{init: {"flowchart": {"wrappingWidth": 280, "nodeSpacing": 28, "rankSpacing": 28, "diagramPadding": 4}}}%%
+flowchart TB
+    SRC[("<b>Public data</b><br/>EIA demand and fuel, Open-Meteo weather")] -- "daily, by GitHub Actions" --> DB
     subgraph DB [Databricks]
         direction LR
-        C["<b>Clean</b><br/>bronze, silver,<br/>gold tables"] --> G{"<b>Quality<br/>gate</b>"} --> F["<b>Forecast</b><br/>P10, P50, P90"]
+        C["<b>Clean</b><br/>bronze, silver,<br/>gold tables"] --> G{{"<b>Quality gate</b>"}} --> F["<b>Forecast</b><br/>P10, P50, P90"]
     end
-    F --> P["<b>Snapshot</b><br/>files with<br/>checksums"] --> D(["<b>Dashboard<br/>and assistant</b>"])
-    W["<b>Watchdog</b><br/>15:05 UTC"] -. "opens an issue" .-> P
+    DB --> P["<b>Snapshot</b><br/>files with checksums"] --> D(["<b>Dashboard and assistant</b>"])
+    P -. "checked at 15:05 UTC" .-> W["<b>Watchdog</b><br/>opens an issue if anything is wrong"]
     classDef sun fill:#ffc247,stroke:#ffc247,color:#101b34
     classDef navy fill:#1b64be,stroke:#1b64be,color:#fff
     class G sun
