@@ -1,12 +1,16 @@
 # Grid Demand Platform
 
 Next-day electricity demand forecasts for five US grid regions, with a dashboard and a chat assistant.
+
+**Live demo:** [grid-demand.streamlit.app](https://grid-demand.streamlit.app), no login needed. It shows a saved
+snapshot of the data and recorded answers from the assistant.
+
 Design: [architecture document](Grid_Demand_Platform_Architecture.pdf).
 
 **Status:** the daily run (extract, ingest, quality gate, forecast), the model, the dashboard and the assistant
 work in dev. The daily schedule is new, so the quality gate has not yet passed seven days in a row. The public demo,
 its daily snapshot, the 15:05 UTC check and the runbooks are built and tested. The first snapshot was published on
-22 Dec 2026, so the data is public, but there is no host yet and so no public link.
+22 Dec 2026, and the demo is public. Until its own identity exists, the snapshot is refreshed by hand.
 [What is left](#public-demo-and-operations) is a short list of steps that are yours to take. See [phase 0 progress](docs/phase0.md).
 
 ## Local checks
@@ -46,7 +50,7 @@ To reproduce the 12-month backtest: `python scripts/backtest.py --last-month 202
     streamlit run app/streamlit_app.py
 
 Pages: overview, forecast, history, accuracy, data health and Ask (the [assistant](#assistant)). It reads the
-snapshot only; it is not deployed yet.
+snapshot only. The same app is public at [grid-demand.streamlit.app](https://grid-demand.streamlit.app).
 
 The address keeps the page, region, period, comparisons, units, times and light mode (`?dark=0`). The page opens
 dark; the **Dark** switch in the corner, or the `D` key, changes it.
@@ -228,13 +232,14 @@ The document's test for this phase is "rebuild test passes and the public link w
 
 | | State |
 |---|---|
-| Public link, logged out | **Not shown yet: there is no host.** The first snapshot is on the `snapshot` release and downloads with no login: the app's own downloader fetched and checked all seven files from it. On a clean clone with no data folder the app started from that release, showed the Overview and the Ask examples, and `scripts/smoke.py` passed against it. |
+| Public link, logged out | **Shown on 23 Dec 2026.** A new browser with no login opened [grid-demand.streamlit.app](https://grid-demand.streamlit.app), saw the Overview and the Forecast page, and got a recorded answer on the Ask page. The first snapshot is on the `snapshot` release and downloads with no login: the app's own downloader fetched and checked all seven files from it. On a clean clone with no data folder the app started from that release, showed the Overview and the Ask examples, and `scripts/smoke.py` passed against it. |
 | Rebuild test | **Part run.** The clean-clone tests, `bundle validate`, `bundle plan` and `terraform plan` ran; the full rebuild did not, because it deploys to `grid_prod` or deletes dev. [runbooks/rebuild.md](docs/runbooks/rebuild.md) |
 | Alerts | Built and rehearsed with `--dry-run` against the real GitHub Actions history. Not yet run by the schedule. |
 | Recorded walkthrough | The script is written. The video is yours to record. |
 
-Your steps, in order, are in [docs/public-demo.md](docs/public-demo.md): create the app on the host, set
-`PUBLIC_APP_URL`, apply `sp-snapshot` and `sp-llm` with Terraform and set their secrets, record the walkthrough.
+Your steps, in order, are in [docs/public-demo.md](docs/public-demo.md): the app on the host and
+`PUBLIC_APP_URL` are done; what is left is to apply `sp-snapshot` and `sp-llm` with
+Terraform, set their secrets, and record the walkthrough.
 Until `sp-snapshot` exists the snapshot is refreshed by hand (`python scripts/snapshot.py`, then
 `python scripts/publish_snapshot.py`), and the demo shows older data each day.
 
