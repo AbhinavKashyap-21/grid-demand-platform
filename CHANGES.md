@@ -37,7 +37,7 @@ screenshots in `screenshots/v2/` were retaken.
 ## Intro
 
 A first visit of a browser session now opens with a 3.2 second sequence in which the app assembles from
-tomorrow's figures and ends on the Overview. The steps and timings are in the Motion table in the README.
+tomorrow's figures and ends on the Overview. The steps and timings are in the Motion table in [docs/dashboard.md](docs/dashboard.md#motion).
 
 | Before | After |
 |---|---|
