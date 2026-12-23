@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://grid-demand.streamlit.app"><b>Open the live demo</b></a> (no login) &nbsp;·&nbsp;
+  <a href="https://abhinav-portfolio-henna.vercel.app/crafts/grid-demand.mp4">21-second video</a> &nbsp;·&nbsp;
   <a href="#how-good-is-the-forecast">How good is the forecast?</a> &nbsp;·&nbsp;
   <a href="#ask-it-a-question">The assistant</a> &nbsp;·&nbsp;
   <a href="Grid_Demand_Platform_Architecture.pdf">Architecture document</a> &nbsp;·&nbsp;
